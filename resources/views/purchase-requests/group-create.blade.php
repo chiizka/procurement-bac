@@ -40,10 +40,6 @@
                         <input type="text" name="entity_name" value="{{ old('entity_name', 'DOLE RO5') }}" class="{{ $input }}">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">Fund Cluster</label>
-                        <input type="text" name="fund_cluster" value="{{ old('fund_cluster') }}" class="{{ $input }}" placeholder="101">
-                    </div>
-                    <div>
                         <label class="block text-sm font-medium text-gray-700">Office / Section *</label>
                         <input type="text" name="office_section" value="{{ old('office_section') }}" class="{{ $input }}" placeholder="TSSD">
                     </div>

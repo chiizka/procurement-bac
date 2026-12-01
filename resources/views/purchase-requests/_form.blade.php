@@ -3,6 +3,7 @@
     $input = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm';
     $signatoryRoles = ['requested_by' => 'Requested by', 'certified_funds_available' => 'Certified Funds Available', 'approved_by' => 'Approved by'];
     $rows = old('items', $pr ? $pr->items->map(fn ($i) => [
+        'id' => $i->id,
         'line_type' => $i->line_type->value,
         'stock_no' => $i->stock_no,
         'unit' => $i->unit,
@@ -40,10 +41,6 @@
         <div>
             <label class="block text-sm font-medium text-gray-700">Entity <span class="text-red-600">*</span></label>
             <input type="text" name="entity_name" value="{{ old('entity_name', $pr?->entity_name ?? 'DOLE RO5') }}" class="{{ $input }}">
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Fund Cluster</label>
-            <input type="text" name="fund_cluster" value="{{ old('fund_cluster', $pr?->fund_cluster) }}" class="{{ $input }}" placeholder="101">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700">Office / Section <span class="text-red-600">*</span></label>
@@ -100,8 +97,10 @@
                     <template x-for="(row, i) in rows" :key="row.key">
                         <tr class="align-top border-t">
                             <td class="px-2 py-2">
+                                <input type="hidden" :name="`items[${i}][id]`" :value="row.id">
                                 <select :name="`items[${i}][line_type]`" x-model="row.line_type" class="{{ $input }}">
                                     <option value="item">Item</option>
+                                    @if ($pr?->is_group)<option value="lot_header">Lot header</option>@endif
                                     <option value="note">Note</option>
                                 </select>
                             </td>
@@ -137,15 +136,18 @@
             <button type="submit" name="action" value="created"
                     class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create PR</button>
         @endif
-        <a href="{{ route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a href="{{ $pr ? \App\Support\DocumentNavigation::url($pr) : route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+
+<x-document-edit-logs :document="$pr" />
 
 <script>
     function itemsEditor(initial) {
         let counter = 0;
         const make = (r = {}) => ({
             key: counter++,
+            id: r.id ?? '',
             line_type: r.line_type ?? 'item',
             stock_no: r.stock_no ?? '',
             unit: r.unit ?? '',

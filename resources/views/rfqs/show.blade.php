@@ -105,6 +105,7 @@
                     @endif
                 </div>
             @endif
+            <x-document-edit-logs :document="$rfq" />
         </div>
     </div>
 </x-app-layout>

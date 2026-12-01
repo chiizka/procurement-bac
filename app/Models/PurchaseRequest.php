@@ -15,6 +15,21 @@ class PurchaseRequest extends Model
 {
     use SoftDeletes;
 
+    protected function fundCluster(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
+            get: fn () => '101',
+            set: fn () => '101',
+        );
+    }
+
+    protected $attributes = ['fund_cluster' => '101'];
+
+    protected static function booted(): void
+    {
+        static::saving(fn (self $pr) => $pr->fund_cluster = '101');
+    }
+
     protected $fillable = [
         'pr_no', 'pr_date', 'entity_name', 'fund_cluster', 'office_section',
         'responsibility_center_code', 'purpose', 'end_user', 'total_amount',

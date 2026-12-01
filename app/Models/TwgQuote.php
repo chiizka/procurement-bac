@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TwgQuote extends Model
 {
-    protected $fillable = ['twg_supplier_id', 'rfq_item_id', 'unit_price'];
+    protected $fillable = ['twg_supplier_id', 'rfq_item_id', 'unit_price', 'brand'];
 
     protected function casts(): array
     {

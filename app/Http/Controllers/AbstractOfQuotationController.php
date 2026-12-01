@@ -17,7 +17,7 @@ class AbstractOfQuotationController extends Controller
         $this->authorizeWrite($request);
         abort_unless($twgReport->status === DocStatus::Created, 403, 'Create the TWG report before starting an Abstract.');
         if ($twgReport->abstractOfQuotation) {
-            return redirect()->route('abstracts.show', $twgReport->abstractOfQuotation);
+            return \App\Support\DocumentNavigation::redirect($twgReport->abstractOfQuotation);
         }
         $twgReport->load(['rfq.purchaseRequest', 'rfq.items', 'suppliers.quotes']);
         return view('abstracts.create', [
@@ -39,7 +39,7 @@ class AbstractOfQuotationController extends Controller
             $data['created_by'] = $request->user()->id;
             return $twg->abstractOfQuotation()->create($data);
         });
-        return redirect()->route('abstracts.show', $abstract)->with('status', 'Abstract saved.');
+        return \App\Support\DocumentNavigation::redirect($abstract)->with('status', 'Abstract saved.');
     }
 
     public function show(AbstractOfQuotation $abstract)
@@ -55,7 +55,6 @@ class AbstractOfQuotationController extends Controller
     public function edit(Request $request, AbstractOfQuotation $abstract)
     {
         $this->authorizeWrite($request);
-        abort_if($abstract->purchaseOrder()->exists(), 403, 'This Abstract is locked by a Purchase Order.');
         return view('abstracts.edit', $this->context($abstract) + ['lastSignatories' => null, 'lastHope' => null]);
     }
 
@@ -64,15 +63,16 @@ class AbstractOfQuotationController extends Controller
         $this->authorizeWrite($request);
         DB::transaction(function () use ($request, $abstract) {
             $locked = AbstractOfQuotation::lockForUpdate()->findOrFail($abstract->id);
-            abort_if($locked->purchaseOrder()->exists(), 403, 'This Abstract is locked by a Purchase Order.');
+            $before = \App\Support\DocumentAudit::snapshot($locked);
             $data = $this->validated($request, $locked->twgReport, $locked);
             if ($locked->status === DocStatus::Created) unset($data['abstract_no']);
             $data['status'] = $locked->status === DocStatus::Created || $request->input('action') === 'created'
                 ? DocStatus::Created : DocStatus::Draft;
             $data['updated_by'] = $request->user()->id;
             $locked->update($data);
+            \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
-        return redirect()->route('abstracts.show', $abstract)->with('status', 'Abstract updated.');
+        return \App\Support\DocumentNavigation::redirect($abstract)->with('status', 'Abstract updated.');
     }
 
     public function destroy(Request $request, AbstractOfQuotation $abstract)
@@ -84,7 +84,7 @@ class AbstractOfQuotationController extends Controller
             abort_unless($locked->status === DocStatus::Draft, 403, 'Only drafts can be deleted.');
             $locked->delete();
         });
-        return redirect()->route('purchase-requests.show', $pr)->with('status', 'Abstract draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($abstract)->with('status', 'Abstract draft deleted.');
     }
 
     private function context(AbstractOfQuotation $abstract): array

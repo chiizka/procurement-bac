@@ -43,21 +43,22 @@ class AbstractOfQuotationTest extends TestCase
         ], $changes);
     }
 
-    public function test_draft_flow_uses_twg_totals_and_locks_source_then_delete_unlocks_it(): void
+    public function test_draft_flow_uses_twg_totals_and_keeps_source_editable(): void
     {
         $twg = $this->source();
         $this->get(route('twg-reports.abstracts.create', $twg))->assertOk()->assertSee('No Quotation')->assertSee('value="96000"', false);
         $data = $this->data($twg, ['abc' => 1, 'procurement_mode' => 'Tampered']);
-        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $twg->rfq->purchase_request_id).'#rfq-'.$twg->rfq_id);
         $abstract = AbstractOfQuotation::firstOrFail();
         $this->assertEquals('102000.00', $abstract->abc);
         $this->assertSame('Small Value Procurement', $abstract->procurement_mode);
         $this->get(route('abstracts.show', $abstract))->assertOk()->assertSee('Manual remarks')->assertSee('96,000.00')->assertSee('No Quote Supplier');
         $this->get(route('abstracts.edit', $abstract))->assertOk()->assertSee('BAC Member One');
         $this->get(route('abstracts.print', $abstract))->assertOk()->assertSee('Ninety-Six Thousand Pesos and 84/100 Only')->assertSee('Head Name')->assertSee('Approved')->assertSee('Disapproved');
-        $this->get(route('twg-reports.edit', $twg))->assertForbidden();
-        $this->put(route('twg-reports.update', $twg), [])->assertForbidden();
-        $this->get(route('purchase-requests.show', $twg->rfq->purchase_request_id))->assertOk()->assertSee('Locked by Abstract')->assertSee(route('abstracts.print', $abstract), false);
+        $this->get(route('twg-reports.edit', $twg))->assertOk();
+        $this->put(route('twg-reports.update', $twg), [])->assertSessionHasErrors('twg_no');
+        $this->get(route('purchase-requests.show', $twg->rfq->purchase_request_id))->assertOk()->assertDontSee('Locked by Abstract')->assertSee(route('abstracts.print', $abstract), false);
         $this->delete(route('abstracts.destroy', $abstract))->assertRedirect();
         $this->get(route('twg-reports.edit', $twg))->assertOk();
     }
@@ -71,8 +72,8 @@ class AbstractOfQuotationTest extends TestCase
         $data = $this->data($twg);
         $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect();
         $abstract = AbstractOfQuotation::firstOrFail();
-        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect(route('abstracts.show', $abstract));
-        $this->get(route('twg-reports.abstracts.create', $twg))->assertRedirect(route('abstracts.show', $abstract));
+        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect(\App\Support\DocumentNavigation::url($abstract));
+        $this->get(route('twg-reports.abstracts.create', $twg))->assertRedirect(\App\Support\DocumentNavigation::url($abstract));
         $this->assertDatabaseCount('abstracts', 1);
     }
 

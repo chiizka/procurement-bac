@@ -59,7 +59,7 @@ class RfqController extends Controller
             return $rfq;
         });
 
-        return redirect()->route('rfqs.show', $rfq)
+        return \App\Support\DocumentNavigation::redirect($rfq)
             ->with('status', $rfq->status === DocStatus::Created ? 'RFQ created.' : 'RFQ saved as draft.');
     }
 
@@ -78,7 +78,6 @@ class RfqController extends Controller
     public function edit(Rfq $rfq)
     {
         $this->authorizeWrite();
-        abort_if($rfq->twgReport()->exists(), 403, 'This RFQ already has a TWG report and can no longer be edited.');
         $rfq->load('items');
         $pr = $rfq->purchaseRequest->load('items');
 
@@ -92,10 +91,9 @@ class RfqController extends Controller
     public function update(StoreRfqRequest $request, Rfq $rfq)
     {
         $this->authorizeWrite();
-        abort_if($rfq->twgReport()->exists(), 403, '...');
-        abort_if($rfq->twgReport()->exists(), 403, 'This RFQ already has a TWG report and can no longer be edited.');
 
         DB::transaction(function () use ($request, $rfq) {
+            $before = \App\Support\DocumentAudit::snapshot($rfq);
             $locked = $rfq->status === DocStatus::Created;
 
             $data = $request->safe()->only(self::HEADER_FIELDS);
@@ -110,9 +108,10 @@ class RfqController extends Controller
 
             $rfq->update($data);
             $this->syncItems($rfq, $request->input('items', []));
+            \App\Support\DocumentAudit::record($rfq, $before, $request->user());
         });
 
-        return redirect()->route('rfqs.show', $rfq)->with('status', 'RFQ updated.');
+        return \App\Support\DocumentNavigation::redirect($rfq)->with('status', 'RFQ updated.');
     }
 
     public function destroy(Rfq $rfq)
@@ -123,7 +122,7 @@ class RfqController extends Controller
         $pr = $rfq->purchaseRequest;
         $rfq->delete(); // soft delete
 
-        return redirect()->route('purchase-requests.show', $pr)->with('status', 'RFQ draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($pr)->with('status', 'RFQ draft deleted.');
     }
 
     private function authorizeWrite(): void
@@ -159,29 +158,6 @@ class RfqController extends Controller
 
     private function syncItems(Rfq $rfq, array $rows): void
     {
-        $rfq->items()->delete();
-        $total = 0;
-
-        foreach (array_values($rows) as $i => $row) {
-            $isItem = $row['line_type'] === LineType::Item->value;
-            $qty = $isItem ? ($row['quantity'] ?? null) : null;
-            $cost = $isItem ? ($row['unit_cost'] ?? null) : null;
-            $amount = ($qty !== null && $cost !== null) ? round($qty * $cost, 2) : null;
-            $total += $amount ?? 0;
-
-            $rfq->items()->create([
-                'pr_item_id' => $row['pr_item_id'] ?? null,
-                'sort_order' => $i + 1,
-                'line_type' => $row['line_type'],
-                'stock_no' => $row['stock_no'] ?? null,
-                'unit' => $row['unit'] ?? null,
-                'description' => $row['description'],
-                'quantity' => $qty,
-                'unit_cost' => $cost,
-                'amount' => $amount,
-            ]);
-        }
-
-        $rfq->update(['total_amount' => $total]);
+        \App\Support\DocumentItems::sync($rfq, $rows);
     }
 }
