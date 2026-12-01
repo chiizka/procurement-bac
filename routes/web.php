@@ -10,9 +10,7 @@ use App\Http\Controllers\AbstractOfQuotationController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\JobOrderController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/login');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
