@@ -136,7 +136,7 @@
             <button type="submit" name="action" value="created"
                     class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create PR</button>
         @endif
-        <a href="{{ route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a href="{{ $pr ? \App\Support\DocumentNavigation::url($pr) : route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
 

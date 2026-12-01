@@ -21,7 +21,7 @@ class PurchaseOrderController extends Controller
         $this->authorizeWrite($request);
         $this->ensureAwarded($abstract);
         if ($abstract->purchaseOrder) {
-            return redirect()->route('purchase-orders.show', $abstract->purchaseOrder);
+            return \App\Support\DocumentNavigation::redirect($abstract->purchaseOrder);
         }
 
         return view('purchase-orders.create', ['po' => null] + $this->formContext($abstract));
@@ -45,7 +45,7 @@ class PurchaseOrderController extends Controller
             return $po;
         });
 
-        return redirect()->route('purchase-orders.show', $po)->with('status', 'Purchase Order saved.');
+        return \App\Support\DocumentNavigation::redirect($po)->with('status', 'Purchase Order saved.');
     }
 
     public function show(Request $request, PurchaseOrder $purchaseOrder)
@@ -89,7 +89,7 @@ class PurchaseOrderController extends Controller
             \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
 
-        return redirect()->route('purchase-orders.show', $purchaseOrder)->with('status', 'Purchase Order updated.');
+        return \App\Support\DocumentNavigation::redirect($purchaseOrder)->with('status', 'Purchase Order updated.');
     }
 
     public function destroy(Request $request, PurchaseOrder $purchaseOrder)
@@ -102,7 +102,7 @@ class PurchaseOrderController extends Controller
             $locked->delete();
         });
 
-        return redirect()->route('purchase-requests.show', $pr)->with('status', 'Purchase Order draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($purchaseOrder)->with('status', 'Purchase Order draft deleted.');
     }
 
     /** Only procurement writes POs. BAC and Admin are read-only. */

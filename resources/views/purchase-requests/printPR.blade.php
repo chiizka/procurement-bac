@@ -6,7 +6,7 @@
         <x-status-chip :status="$pr->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a href="{{ route('purchase-requests.show', $pr) }}" class="text-sm text-gray-600 hover:underline">Back to request</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($pr) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         <x-primary-button type="button" onclick="window.print()">Print / Save as PDF</x-primary-button>
       </div>
     </div>

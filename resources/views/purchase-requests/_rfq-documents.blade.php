@@ -1,5 +1,8 @@
 <section class="border-t border-gray-200 py-5" aria-labelledby="rfq-{{ $rfq->id }}">
     <h5 id="rfq-{{ $rfq->id }}" class="font-semibold text-gray-900">{{ $rfq->lot_label ?: 'RFQ '.$rfq->rfq_no }}</h5>
+    @if (session('status') && session('document_anchor') === 'rfq-'.$rfq->id)
+        <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+    @endif
     <div class="mt-4 divide-y divide-gray-100 sm:pl-4">
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
             <div>

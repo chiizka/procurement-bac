@@ -77,7 +77,7 @@
                                                 $lotRfqs = $pr->rfqs->filter(fn ($rfq) => $rfq->items->contains(fn ($item) => in_array($item->pr_item_id, $lot['item_ids'])));
                                             @endphp
                                             @forelse ($lotRfqs as $lotRfq)
-                                                <a href="{{ route('rfqs.show', $lotRfq) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
+                                                <a href="{{ \App\Support\DocumentNavigation::url($lotRfq) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
                                             @empty
                                                 <span class="text-gray-500">No RFQ yet</span>
                                             @endforelse

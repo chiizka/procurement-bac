@@ -22,7 +22,7 @@ class JobOrderController extends Controller
         $this->authorizeWrite($request);
         $this->ensureAwarded($abstract);
         if ($abstract->jobOrder) {
-            return redirect()->route('job-orders.show', $abstract->jobOrder);
+            return \App\Support\DocumentNavigation::redirect($abstract->jobOrder);
         }
 
         return view('job-orders.create', ['jo' => null] + $this->formContext($abstract));
@@ -46,7 +46,7 @@ class JobOrderController extends Controller
             return $jo;
         });
 
-        return redirect()->route('job-orders.show', $jo)->with('status', 'Job Order saved.');
+        return \App\Support\DocumentNavigation::redirect($jo)->with('status', 'Job Order saved.');
     }
 
     public function show(Request $request, JobOrder $jobOrder)
@@ -90,7 +90,7 @@ class JobOrderController extends Controller
             \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
 
-        return redirect()->route('job-orders.show', $jobOrder)->with('status', 'Job Order updated.');
+        return \App\Support\DocumentNavigation::redirect($jobOrder)->with('status', 'Job Order updated.');
     }
 
     public function destroy(Request $request, JobOrder $jobOrder)
@@ -103,7 +103,7 @@ class JobOrderController extends Controller
             $locked->delete();
         });
 
-        return redirect()->route('purchase-requests.show', $pr)->with('status', 'Job Order draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($jobOrder)->with('status', 'Job Order draft deleted.');
     }
 
     /** Only procurement writes JOs. BAC and Admin are read-only. */

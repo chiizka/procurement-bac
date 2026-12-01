@@ -53,7 +53,10 @@ class DocumentEditsTest extends TestCase
             'deadline_at' => '2026-12-10 12:00', 'purpose' => 'Updated supplies',
             'items' => [['line_type' => 'item', 'description' => 'Updated item', 'quantity' => 2, 'unit_cost' => 100]],
         ];
-        $this->put(route('rfqs.update', $rfq), $payload)->assertSessionHasNoErrors()->assertRedirect();
+        $this->put(route('rfqs.update', $rfq), $payload)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id)
+            ->assertSessionHas('document_anchor', 'rfq-'.$rfq->id);
+        $this->get(route('purchase-requests.show', $pr))->assertOk()->assertSee('RFQ updated.');
         $log = DocumentEditLog::sole();
         $this->assertSame(auth()->user()->name, $log->editor_name);
         $this->assertSame(['before' => 'Supplies', 'after' => 'Updated supplies'], $log->changes['purpose']);
@@ -79,7 +82,8 @@ class DocumentEditsTest extends TestCase
             'project_name' => 'Supplies', 'abc' => 200, 'procurement_mode' => 'SVP', 'criteria' => 'SCRQ',
             'suppliers' => [['name' => 'Supplier', 'quotes' => [$item->id => 75], 'brands' => [$item->id => 'Stanley']]],
         ];
-        $this->post(route('rfqs.twg-reports.store', $rfq), $payload)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('rfqs.twg-reports.store', $rfq), $payload)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id);
         $twg = $rfq->twgReport()->firstOrFail();
         $this->assertDatabaseHas('twg_quotes', ['rfq_item_id' => $item->id, 'brand' => 'Stanley', 'unit_price' => 75]);
         $this->get(route('twg-reports.edit', $twg))->assertOk()->assertSee('Brand (optional)')->assertSee('Stanley');
@@ -89,7 +93,8 @@ class DocumentEditsTest extends TestCase
         $xpath = new \DOMXPath($html);
         $this->assertSame(1, $xpath->query('//td[@rowspan="3" and contains(@class,"twg-amount")]/span[@class="twg-brand" and text()="Stanley"]')->length);
         $payload['suppliers'][0]['brands'][$item->id] = 'Bosch';
-        $this->put(route('twg-reports.update', $twg), $payload)->assertSessionHasNoErrors()->assertRedirect();
+        $this->put(route('twg-reports.update', $twg), $payload)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id);
         $log = DocumentEditLog::sole();
         $this->assertSame(['before' => 'Stanley', 'after' => 'Bosch'], $log->changes['suppliers.0.quotes.0.brand']);
         $twg->abstractOfQuotation()->create([
@@ -133,7 +138,8 @@ class DocumentEditsTest extends TestCase
                 'date_of_delivery' => '7 days', 'payment_term' => \App\Support\PoOptions::paymentTerms()[0],
             ] : ['delivery_period' => '7 days']);
             $this->get(route($route.'.edit', $order))->assertOk()->assertSee('Edit history');
-            $this->put(route($route.'.update', $order), $payload)->assertSessionHasNoErrors()->assertRedirect();
+            $this->put(route($route.'.update', $order), $payload)->assertSessionHasNoErrors()
+                ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id);
             $log = DocumentEditLog::latest('id')->firstOrFail();
             $this->assertSame(auth()->user()->name, $log->editor_name);
             $this->assertSame(['before' => 'Supplier', 'after' => 'Updated supplier name'], $log->changes['supplier_name']);

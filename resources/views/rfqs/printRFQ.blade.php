@@ -6,7 +6,7 @@
         <x-status-chip :status="$rfq->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a href="{{ route('rfqs.show', $rfq) }}" class="text-sm text-gray-600 hover:underline">Back to RFQ</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($rfq) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         <x-primary-button type="button" onclick="window.print()">Print / Save as PDF</x-primary-button>
       </div>
     </div>

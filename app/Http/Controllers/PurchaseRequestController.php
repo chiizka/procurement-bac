@@ -61,7 +61,7 @@ class PurchaseRequestController extends Controller
             return $pr;
         });
 
-        return redirect()->route('purchase-requests.show', $pr)
+        return \App\Support\DocumentNavigation::redirect($pr)
             ->with('status', $pr->status === DocStatus::Created ? 'PR created.' : 'PR saved as draft.');
     }
 
@@ -120,7 +120,7 @@ class PurchaseRequestController extends Controller
             \App\Support\DocumentAudit::record($purchaseRequest, $before, $request->user());
         });
 
-        return redirect()->route('purchase-requests.show', $purchaseRequest)
+        return \App\Support\DocumentNavigation::redirect($purchaseRequest)
             ->with('status', 'PR updated.');
     }
 

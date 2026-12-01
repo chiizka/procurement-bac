@@ -151,7 +151,7 @@ class GroupPurchaseRequestController extends Controller
             return $group;
         });
 
-        return redirect()->route('purchase-requests.show', $group)
+        return \App\Support\DocumentNavigation::redirect($group)
             ->with('status', 'Group PR created. Make the RFQs from here, one per lot.');
     }
 

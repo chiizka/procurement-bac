@@ -13,6 +13,7 @@
         $cov = $pr->coverage();
     @endphp
     <style>
+        #documents-heading, [id^="rfq-"] { scroll-margin-top: 1rem; }
         .pr-document-actions { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: .75rem; width: 21rem; max-width: 100%; }
         .pr-document-actions > a[target] { width: 100%; }
         .pr-document-actions > a:not([target]) { justify-self: start; }
@@ -22,7 +23,7 @@
     </style>
     <div class="py-8">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            @if (session('status'))
+            @if (session('status') && ! session('document_anchor'))
                 <div role="status" class="rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
             @if ($pr->group)
@@ -97,6 +98,9 @@
             </section>
             <section class="rounded-xl border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="documents-heading">
                 <h3 id="documents-heading" class="text-lg font-semibold text-gray-900">Documents</h3>
+                @if (session('status') && session('document_anchor') === 'documents-heading')
+                    <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+                @endif
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
                     <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-gray-900">Purchase Request</h4><x-status-chip :status="$pr->status->value" /></div>
                     <div class="pr-document-actions">

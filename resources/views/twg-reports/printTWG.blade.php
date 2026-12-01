@@ -6,7 +6,7 @@
         <x-status-chip :status="$twg->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a href="{{ route('twg-reports.show', $twg) }}" class="text-sm text-gray-600 hover:underline">Back to report</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($twg) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         <x-primary-button type="button" onclick="window.print()">Print / Save as PDF</x-primary-button>
       </div>
     </div>

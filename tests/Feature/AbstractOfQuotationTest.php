@@ -48,7 +48,8 @@ class AbstractOfQuotationTest extends TestCase
         $twg = $this->source();
         $this->get(route('twg-reports.abstracts.create', $twg))->assertOk()->assertSee('No Quotation')->assertSee('value="96000"', false);
         $data = $this->data($twg, ['abc' => 1, 'procurement_mode' => 'Tampered']);
-        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $twg->rfq->purchase_request_id).'#rfq-'.$twg->rfq_id);
         $abstract = AbstractOfQuotation::firstOrFail();
         $this->assertEquals('102000.00', $abstract->abc);
         $this->assertSame('Small Value Procurement', $abstract->procurement_mode);
@@ -71,8 +72,8 @@ class AbstractOfQuotationTest extends TestCase
         $data = $this->data($twg);
         $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect();
         $abstract = AbstractOfQuotation::firstOrFail();
-        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect(route('abstracts.show', $abstract));
-        $this->get(route('twg-reports.abstracts.create', $twg))->assertRedirect(route('abstracts.show', $abstract));
+        $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertRedirect(\App\Support\DocumentNavigation::url($abstract));
+        $this->get(route('twg-reports.abstracts.create', $twg))->assertRedirect(\App\Support\DocumentNavigation::url($abstract));
         $this->assertDatabaseCount('abstracts', 1);
     }
 

@@ -235,7 +235,7 @@
             <button type="submit" name="action" value="created"
                     class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create RFQ</button>
         @endif
-        <a href="{{ $rfq ? route('rfqs.show', $rfq) : route('purchase-requests.show', $pr) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($rfq ?? $pr) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
 

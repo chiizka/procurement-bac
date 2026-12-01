@@ -59,7 +59,7 @@ class RfqController extends Controller
             return $rfq;
         });
 
-        return redirect()->route('rfqs.show', $rfq)
+        return \App\Support\DocumentNavigation::redirect($rfq)
             ->with('status', $rfq->status === DocStatus::Created ? 'RFQ created.' : 'RFQ saved as draft.');
     }
 
@@ -111,7 +111,7 @@ class RfqController extends Controller
             \App\Support\DocumentAudit::record($rfq, $before, $request->user());
         });
 
-        return redirect()->route('rfqs.show', $rfq)->with('status', 'RFQ updated.');
+        return \App\Support\DocumentNavigation::redirect($rfq)->with('status', 'RFQ updated.');
     }
 
     public function destroy(Rfq $rfq)
@@ -122,7 +122,7 @@ class RfqController extends Controller
         $pr = $rfq->purchaseRequest;
         $rfq->delete(); // soft delete
 
-        return redirect()->route('purchase-requests.show', $pr)->with('status', 'RFQ draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($pr)->with('status', 'RFQ draft deleted.');
     }
 
     private function authorizeWrite(): void

@@ -25,7 +25,7 @@ class TwgReportController extends Controller
         $this->ensureCreatedRfq($rfq);
 
         if ($rfq->twgReport) {
-            return redirect()->route('twg-reports.show', $rfq->twgReport)
+            return \App\Support\DocumentNavigation::redirect($rfq->twgReport)
                 ->with('status', 'This RFQ already has a TWG report.');
         }
 
@@ -45,7 +45,7 @@ class TwgReportController extends Controller
         $this->ensureCreatedRfq($rfq);
 
         if ($rfq->twgReport) {
-            return redirect()->route('twg-reports.show', $rfq->twgReport)
+            return \App\Support\DocumentNavigation::redirect($rfq->twgReport)
                 ->with('status', 'This RFQ already has a TWG report.');
         }
 
@@ -73,7 +73,7 @@ class TwgReportController extends Controller
             return $twg;
         });
 
-        return redirect()->route('twg-reports.show', $twg)
+        return \App\Support\DocumentNavigation::redirect($twg)
             ->with('status', $created ? 'TWG report created.' : 'TWG report saved as draft.');
     }
 
@@ -138,7 +138,7 @@ class TwgReportController extends Controller
             \App\Support\DocumentAudit::record($twgReport, $before, $request->user());
         });
 
-        return redirect()->route('twg-reports.show', $twgReport)->with('status', 'TWG report updated.');
+        return \App\Support\DocumentNavigation::redirect($twgReport)->with('status', 'TWG report updated.');
     }
 
     public function destroy(TwgReport $twgReport)
@@ -149,7 +149,7 @@ class TwgReportController extends Controller
         $rfq = $twgReport->rfq;
         $twgReport->delete(); // hard delete; suppliers and quotes cascade
 
-        return redirect()->route('rfqs.show', $rfq)->with('status', 'TWG draft deleted.');
+        return \App\Support\DocumentNavigation::redirect($rfq)->with('status', 'TWG draft deleted.');
     }
 
     private function rules(Request $request, ?TwgReport $twg): array
