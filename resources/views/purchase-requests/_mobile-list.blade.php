@@ -1,0 +1,40 @@
+<ul class="divide-y divide-gray-200 rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 lg:hidden" aria-label="Purchase requests">
+    @foreach ($purchaseRequests as $pr)
+        <li class="p-5 sm:p-8">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-gray-900">
+                <span class="break-all">{{ $pr->pr_no }} @if ($pr->is_group)<span class="text-xs text-indigo-700">Group</span>@endif</span>
+                <span class="tabular-nums">PhP {{ number_format($pr->total_amount, 2) }}</span>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">{{ $pr->pr_date->format('M d, Y') }} &middot; {{ $pr->office_section }}</p>
+            <p class="mt-2 break-words text-sm text-gray-700">{{ \Illuminate\Support\Str::limit($pr->purpose, 60) }}</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                @include('purchase-requests._request-status')
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="inline-flex min-h-11 items-center rounded-lg bg-indigo-50 px-4 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">Documents<span class="sr-only"> PR {{ $pr->pr_no }}</span></a>
+                @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
+                    <a href="{{ route('purchase-requests.edit', $pr) }}" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50">Edit<span class="sr-only"> PR {{ $pr->pr_no }}</span></a>
+                @endif
+            </div>
+            @if ($pr->is_group)
+                <ul class="mt-4 space-y-3">
+                    @foreach ($pr->lots() as $lot)
+                        @php($lotRfqs = \App\Support\LotWorkflow::rfqsForLot($pr, $lot))
+                        <li class="rounded-lg bg-gray-50 p-3 text-sm">
+                            <div class="flex flex-wrap justify-between gap-2 font-medium text-gray-900">
+                                <span>{{ $lot['name'] }}</span>
+                                <span class="tabular-nums">PhP {{ number_format($lot['total'], 2) }}</span>
+                            </div>
+                            @foreach ($lotRfqs as $lotRfq)
+                                <a href="{{ \App\Support\DocumentNavigation::url($lotRfq, $list) }}" class="block py-2 text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
+                            @endforeach
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @include('purchase-requests._progress', ['rfqs' => $lotRfqs])
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </li>
+    @endforeach
+</ul>

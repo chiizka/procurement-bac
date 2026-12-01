@@ -56,7 +56,7 @@ class DocumentAudit
         })->implode(' › ');
     }
 
-    public static function record(Model $document, array $before, User $editor): void
+    public static function record(Model $document, array $before, User $editor): ?DocumentEditLog
     {
         $after = self::snapshot($document->fresh());
         $changes = [];
@@ -68,11 +68,13 @@ class DocumentAudit
             }
         }
         if ($changes) {
-            DocumentEditLog::create([
+            return DocumentEditLog::create([
                 'document_type' => $document->getMorphClass(), 'document_id' => $document->id,
                 'user_id' => $editor->id, 'editor_name' => $editor->name,
                 'changes' => $changes, 'created_at' => now(),
             ]);
         }
+
+        return null;
     }
 }

@@ -73,7 +73,7 @@ class PurchaseOrderController extends Controller
     public function update(Request $request, PurchaseOrder $purchaseOrder)
     {
         $this->authorizeWrite($request, true);
-        DB::transaction(function () use ($request, $purchaseOrder) {
+        $log = DB::transaction(function () use ($request, $purchaseOrder) {
             $locked = PurchaseOrder::lockForUpdate()->findOrFail($purchaseOrder->id);
             $before = \App\Support\DocumentAudit::snapshot($locked);
             [$data, $built] = $this->validated($request, $locked->abstractOfQuotation, $locked);
@@ -86,10 +86,10 @@ class PurchaseOrderController extends Controller
             $locked->update($data);
             $locked->items()->delete();
             $locked->items()->createMany($this->itemRows($built['lines']));
-            \App\Support\DocumentAudit::record($locked, $before, $request->user());
+            return \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
 
-        return \App\Support\DocumentNavigation::redirect($purchaseOrder)->with('status', 'Purchase Order updated.');
+        return \App\Support\DocumentNavigation::redirect($purchaseOrder)->with('status', 'Purchase Order updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(Request $request, PurchaseOrder $purchaseOrder)

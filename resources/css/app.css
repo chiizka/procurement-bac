@@ -1,3 +1,55 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+[x-cloak] { display:none !important; }
+.workspace { color:#111827; background:#f9fafb; }
+.workspace ::selection { background:#e0e7ff; color:#312e81; }
+.workspace-skip { position:absolute; top:-5rem; left:1rem; z-index:100; padding:.75rem 1rem; background:white; border-radius:.5rem; color:#3730a3; }
+.workspace-skip:focus { top:1rem; }
+.workspace-nav { color:#e0e7ff; }
+.workspace-nav > div > div:first-child { min-height:5rem; }
+.workspace-nav a { transition:background-color 150ms,color 150ms; }
+.workspace-nav a.border-b-2 { color:#c7d2fe; border-color:transparent; padding-inline:.75rem; }
+.workspace-nav a.border-b-2:hover { color:white; background:#ffffff0a; }
+.workspace-nav a.border-indigo-400 { color:white; border-color:#a5b4fc; background:#ffffff0a; }
+.workspace-nav button { color:#e0e7ff; background:transparent; min-height:44px; }
+.workspace-nav button:hover { background:#ffffff12; color:white; }
+.workspace-nav .border-t { border-color:#ffffff26; }
+.workspace-nav .border-t .text-gray-800 { color:white; }
+.workspace-nav .border-t .text-gray-500 { color:#c7d2fe; }
+.workspace-nav a.border-l-4 { color:#e0e7ff; border:0; border-radius:.5rem; margin:.25rem .75rem; min-height:44px; }
+.workspace-nav a.border-l-4:hover, .workspace-nav a.bg-indigo-50 { color:white; background:#ffffff16; }
+.workspace-heading { border-bottom:1px solid #e5e7eb; }
+.workspace-heading h2 { font-size:1.5rem; font-weight:700; letter-spacing:-.025em; color:#111827; }
+.workspace-heading > div > div { flex-wrap:wrap; gap:1rem; }
+.workspace :is(a,button,summary,input,select,textarea):focus-visible { outline:2px solid #6366f1; outline-offset:3px; }
+.workspace-content { padding-bottom:2rem; }
+.workspace-content > div > div:not(.px-6) { padding-inline:1.5rem; }
+.workspace-content .bg-white.shadow-sm:not(.ring-1) { border-radius:1rem; box-shadow:0 1px 3px #11182708; border:1px solid #e5e7eb; }
+.workspace-content section.rounded-xl, .workspace-content section.rounded-lg { border-radius:1rem; }
+.workspace-content form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea) { border-radius:.5rem; border-color:#d1d5db; font-size:.875rem; caret-color:#4f46e5; }
+.workspace-content form :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select) { min-height:44px; }
+.workspace-content form :is(input,select,textarea):focus { border-color:#6366f1; --tw-ring-color:#6366f1; }
+.workspace-content form input[readonly] { background:#f9fafb; color:#6b7280; }
+.workspace :is(a,button).rounded-md { border-radius:.5rem; }
+.workspace :is(a,button).bg-indigo-600 { min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-weight:600; box-shadow:0 1px 2px #1118270d; transition:background-color 150ms,box-shadow 150ms; }
+.workspace :is(a,button).bg-indigo-600:hover { box-shadow:0 3px 8px #4f46e51a; }
+.workspace-content thead.bg-gray-50 { background:#f8f9fd; color:#4b5563; }
+.workspace-content tbody.divide-y > tr:hover { background:#f5f6ff; }
+.workspace-content table:not(:is(.pr-paper *, .rfq-paper *, .twg-paper *, .abstract-paper *, .po-paper *, .jo-paper *)) { line-height:1.5; font-variant-numeric:tabular-nums; }
+.workspace-content .text-indigo-600 { text-underline-offset:3px; }
+.workspace-content .pr-document-actions a { border-radius:.5rem; border-color:#d1d5db; }
+.workspace-content .pr-document-actions a:not([target]) { color:#4f46e5; background:#eef2ff; border-color:#e0e7ff; }
+.workspace-content .pr-document-actions a:not([target]):hover { background:#e0e7ff; }
+.workspace-content [role=status], .workspace-content [role=alert] { border-radius:.5rem; }
+@media (max-width:639px) {
+ .workspace-content > div > div:not(.px-6) { padding-inline:1rem; }
+ .workspace-heading h2 { font-size:1.25rem; }
+ .workspace-content form .p-6 { padding:1.25rem; }
+ .workspace-content form > .flex.items-center.gap-3 { flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion:reduce) { .workspace *, .workspace *::before, .workspace *::after { transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+@media print { .workspace-skip { display:none !important; } }
+
+.workspace-content form [aria-invalid=true] { border-color:#f87171; }
+.workspace-content form [aria-invalid=true]:focus { border-color:#ef4444; --tw-ring-color:#ef4444; }

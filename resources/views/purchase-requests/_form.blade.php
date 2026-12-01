@@ -1,6 +1,6 @@
 @php
     $locked = $pr && $pr->status === \App\Enums\DocStatus::Created;
-    $input = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm';
+    $input = 'mt-1 block w-full rounded-lg border-gray-300 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
     $signatoryRoles = ['requested_by' => 'Requested by', 'certified_funds_available' => 'Certified Funds Available', 'approved_by' => 'Approved by'];
     $rows = old('items', $pr ? $pr->items->map(fn ($i) => [
         'id' => $i->id,
@@ -13,7 +13,7 @@
     ])->values()->all() : []);
 @endphp
 
-<form method="POST" action="{{ $action }}" class="space-y-6">
+<form data-document-form method="POST" action="{{ $action }}" class="space-y-6" x-data="{ saving: false }" @submit="if (saving) { $event.preventDefault() } else { saving = true }" @pageshow.window="saving = false">
     @csrf
     @if ($method === 'PUT') @method('PUT') @endif
 
@@ -26,46 +26,53 @@
         </div>
     @endif
 
-    <div class="bg-white shadow-sm sm:rounded-lg p-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10 grid grid-cols-1 gap-5 md:grid-cols-3">
         <div>
-            <label class="block text-sm font-medium text-gray-700">PR No. <span class="text-red-600">*</span></label>
-            <input type="text" name="pr_no" value="{{ old('pr_no', $pr?->pr_no) }}" @readonly($locked)
-                   class="{{ $input }} {{ $locked ? 'bg-gray-100' : '' }}" placeholder="2026-11-1278">
+            <label for="pr_no" class="block text-sm font-medium text-gray-700">PR No. <span class="text-red-600">*</span></label>
+            <input id="pr_no" type="text" name="pr_no" value="{{ old('pr_no', $pr?->pr_no) }}" @readonly($locked)
+                   class="{{ $input }} {{ $locked ? 'bg-gray-100' : '' }}" placeholder="2026-11-1278" @error('pr_no') aria-invalid="true" aria-describedby="pr_no-error" @enderror>
+            <x-input-error id="pr_no-error" :messages="$errors->get('pr_no')" class="mt-2" />
             @if ($locked)<p class="mt-1 text-xs text-gray-500">Locked once the PR is created.</p>@endif
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">PR Date <span class="text-red-600">*</span></label>
-            <input type="date" name="pr_date"
-                   value="{{ old('pr_date', $pr?->pr_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" class="{{ $input }}">
+            <label for="pr_date" class="block text-sm font-medium text-gray-700">PR Date <span class="text-red-600">*</span></label>
+            <input id="pr_date" type="date" name="pr_date"
+                   value="{{ old('pr_date', $pr?->pr_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" class="{{ $input }}" @error('pr_date') aria-invalid="true" aria-describedby="pr_date-error" @enderror>
+            <x-input-error id="pr_date-error" :messages="$errors->get('pr_date')" class="mt-2" />
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">Entity <span class="text-red-600">*</span></label>
-            <input type="text" name="entity_name" value="{{ old('entity_name', $pr?->entity_name ?? 'DOLE RO5') }}" class="{{ $input }}">
+            <label for="entity_name" class="block text-sm font-medium text-gray-700">Entity <span class="text-red-600">*</span></label>
+            <input id="entity_name" type="text" name="entity_name" value="{{ old('entity_name', $pr?->entity_name ?? 'DOLE RO5') }}" class="{{ $input }}" @error('entity_name') aria-invalid="true" aria-describedby="entity_name-error" @enderror>
+            <x-input-error id="entity_name-error" :messages="$errors->get('entity_name')" class="mt-2" />
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">Office / Section <span class="text-red-600">*</span></label>
-            <input type="text" name="office_section" value="{{ old('office_section', $pr?->office_section) }}" class="{{ $input }}" placeholder="CSPO">
+            <label for="office_section" class="block text-sm font-medium text-gray-700">Office / Section <span class="text-red-600">*</span></label>
+            <input id="office_section" type="text" name="office_section" value="{{ old('office_section', $pr?->office_section) }}" class="{{ $input }}" placeholder="CSPO" @error('office_section') aria-invalid="true" aria-describedby="office_section-error" @enderror>
+            <x-input-error id="office_section-error" :messages="$errors->get('office_section')" class="mt-2" />
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">Responsibility Center Code</label>
-            <input type="text" name="responsibility_center_code" value="{{ old('responsibility_center_code', $pr?->responsibility_center_code) }}" class="{{ $input }}">
+            <label for="responsibility_center_code" class="block text-sm font-medium text-gray-700">Responsibility Center Code</label>
+            <input id="responsibility_center_code" type="text" name="responsibility_center_code" value="{{ old('responsibility_center_code', $pr?->responsibility_center_code) }}" class="{{ $input }}" @error('responsibility_center_code') aria-invalid="true" aria-describedby="responsibility_center_code-error" @enderror>
+            <x-input-error id="responsibility_center_code-error" :messages="$errors->get('responsibility_center_code')" class="mt-2" />
         </div>
-        <div class="sm:col-span-3">
-            <label class="block text-sm font-medium text-gray-700">Purpose <span class="text-red-600">*</span></label>
-            <textarea name="purpose" rows="2" class="{{ $input }}">{{ old('purpose', $pr?->purpose) }}</textarea>
+        <div class="md:col-span-3">
+            <label for="purpose" class="block text-sm font-medium text-gray-700">Purpose <span class="text-red-600">*</span></label>
+            <textarea id="purpose" name="purpose" rows="2" class="{{ $input }}" @error('purpose') aria-invalid="true" aria-describedby="purpose-error" @enderror>{{ old('purpose', $pr?->purpose) }}</textarea>
+            <x-input-error id="purpose-error" :messages="$errors->get('purpose')" class="mt-2" />
         </div>
-        <div class="sm:col-span-3">
-            <label class="block text-sm font-medium text-gray-700">End User</label>
-            <input type="text" name="end_user" value="{{ old('end_user', $pr?->end_user) }}" class="{{ $input }}">
+        <div class="md:col-span-3">
+            <label for="end_user" class="block text-sm font-medium text-gray-700">End User</label>
+            <input id="end_user" type="text" name="end_user" value="{{ old('end_user', $pr?->end_user) }}" class="{{ $input }}" @error('end_user') aria-invalid="true" aria-describedby="end_user-error" @enderror>
+            <x-input-error id="end_user-error" :messages="$errors->get('end_user')" class="mt-2" />
         </div>
     </div>
 
-    <section class="bg-white shadow-sm sm:rounded-lg p-6" aria-labelledby="pr-signatories-heading">
+    <section class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10" aria-labelledby="pr-signatories-heading">
         <h3 id="pr-signatories-heading" class="font-semibold text-gray-800">Signatories</h3>
         <div class="mt-4 space-y-3">
             @foreach ($signatoryRoles as $role => $label)
                 <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
-                    <label for="{{ $role }}" class="text-sm font-medium text-gray-700 sm:col-span-3">{{ $label }}</label>
+                    <label for="{{ $role }}" class="text-sm font-medium text-gray-700 md:col-span-3">{{ $label }}</label>
                     <input id="{{ $role }}" type="text" name="{{ $role }}" value="{{ old($role, $pr?->{$role}) }}" maxlength="255" placeholder="Full name" aria-label="{{ $label }} name" class="{{ $input }} !mt-0 sm:col-span-5">
                     <input id="{{ $role }}_position" type="text" name="{{ $role }}_position" value="{{ old($role.'_position', $pr?->{$role.'_position'}) }}" maxlength="255" placeholder="Position" aria-label="{{ $label }} position" class="{{ $input }} !mt-0 sm:col-span-4">
                 </div>
@@ -74,7 +81,7 @@
     </section>
 
     {{-- Items editor --}}
-    <div class="bg-white shadow-sm sm:rounded-lg p-6" x-data="itemsEditor(@js($rows))">
+    <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10" x-data="itemsEditor(@js($rows))">
         <div class="flex items-center justify-between">
             <h3 class="font-semibold text-gray-800">Items</h3>
         </div>
@@ -128,17 +135,19 @@
 
     <div class="flex items-center gap-3">
         @if ($locked)
-            <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Save changes</button>
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="created"
+                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Save changes</button>
         @else
-            <button type="submit" name="action" value="draft"
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="draft"
                     class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>
-            <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create PR</button>
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="created"
+                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Create PR</button>
         @endif
-        <a href="{{ $pr ? \App\Support\DocumentNavigation::url($pr) : route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <span x-show="saving" x-cloak role="status" class="text-sm text-gray-500">Saving…</span>
+        <a data-document-cancel href="{{ $pr ? \App\Support\DocumentNavigation::url($pr) : route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+<x-discard-dialog />
 
 <x-document-edit-logs :document="$pr" />
 

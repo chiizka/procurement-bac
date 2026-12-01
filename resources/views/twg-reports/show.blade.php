@@ -13,7 +13,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <a href="{{ route('twg-reports.print', $twg) }}"
-                   class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Print</a>
+                   class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Print</a>
                 <a href="{{ route('rfqs.show', $twg->rfq) }}" class="text-sm text-gray-600 hover:underline">Back to RFQ</a>
             </div>
         </div>
@@ -144,7 +144,7 @@
             @if ($canWrite)
                 <div class="flex items-center gap-3">
                     <a href="{{ route('twg-reports.edit', $twg) }}"
-                       class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Edit</a>
+                       class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Edit</a>
 
                     @if ($twg->status === \App\Enums\DocStatus::Draft)
                         <form method="POST" action="{{ route('twg-reports.destroy', $twg) }}"

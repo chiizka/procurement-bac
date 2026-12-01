@@ -1,14 +1,9 @@
 @php
-    $stages = [
-        'RFQ' => fn ($rfq) => $rfq,
-        'TWG' => fn ($rfq) => $rfq->twgReport,
-        'Abstract' => fn ($rfq) => $rfq->twgReport?->abstractOfQuotation,
-        'PO/JO' => fn ($rfq) => $rfq->twgReport?->abstractOfQuotation?->purchaseOrder ?? $rfq->twgReport?->abstractOfQuotation?->jobOrder,
-    ];
+    $stages = \App\Support\LotWorkflow::LABELS;
 @endphp
-@foreach ($stages as $label => $document)
+@foreach ($stages as $stage => $label)
     @php
-        $documents = $rfqs->map($document)->filter();
+        $documents = $rfqs->map(fn ($rfq) => \App\Support\LotWorkflow::documents($rfq)[$stage])->filter();
         $complete = $rfqs->isNotEmpty() && $documents->count() === $rfqs->count()
             && $documents->every(fn ($doc) => $doc->status === \App\Enums\DocStatus::Created);
     @endphp

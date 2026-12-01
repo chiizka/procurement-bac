@@ -5,7 +5,7 @@
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">Edit RFQ {{ $rfq->rfq_no }}</h2>
                 <x-status-chip :status="$rfq->status->value" />
             </div>
-            <a href="{{ \App\Support\DocumentNavigation::url($rfq) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
+            <a data-document-cancel href="{{ \App\Support\DocumentNavigation::url($rfq) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         </div>
     </x-slot>
 

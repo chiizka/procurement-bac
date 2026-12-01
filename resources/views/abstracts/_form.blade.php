@@ -10,7 +10,7 @@
         ['name' => '', 'position' => '', 'role' => 'chairperson'],
     ]);
 @endphp
-<form method="POST" action="{{ $action }}" class="space-y-6"
+<form data-document-form method="POST" action="{{ $action }}" class="space-y-6"
       x-data="{ recommendation: @js(old('recommendation', $abstract?->recommendation ?? '')), signatories: @js($signatories) }">
     @csrf
     @if ($method === 'PUT') @method('PUT') @endif
@@ -99,9 +99,10 @@
     </section>
     <div class="flex flex-wrap items-center gap-3">
         @unless ($locked)<button type="submit" name="action" value="draft" class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>@endunless
-        <button type="submit" name="action" value="created" class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">{{ $locked ? 'Save changes' : 'Create Abstract' }}</button>
-        <a href="{{ \App\Support\DocumentNavigation::url($abstract ?? $twg) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <button type="submit" name="action" value="created" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">{{ $locked ? 'Save changes' : 'Create Abstract' }}</button>
+        <a data-document-cancel href="{{ \App\Support\DocumentNavigation::url($abstract ?? $twg) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+<x-discard-dialog />
 
 <x-document-edit-logs :document="$abstract" />

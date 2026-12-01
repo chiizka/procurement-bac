@@ -61,7 +61,7 @@ class AbstractOfQuotationController extends Controller
     public function update(Request $request, AbstractOfQuotation $abstract)
     {
         $this->authorizeWrite($request);
-        DB::transaction(function () use ($request, $abstract) {
+        $log = DB::transaction(function () use ($request, $abstract) {
             $locked = AbstractOfQuotation::lockForUpdate()->findOrFail($abstract->id);
             $before = \App\Support\DocumentAudit::snapshot($locked);
             $data = $this->validated($request, $locked->twgReport, $locked);
@@ -70,9 +70,9 @@ class AbstractOfQuotationController extends Controller
                 ? DocStatus::Created : DocStatus::Draft;
             $data['updated_by'] = $request->user()->id;
             $locked->update($data);
-            \App\Support\DocumentAudit::record($locked, $before, $request->user());
+            return \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
-        return \App\Support\DocumentNavigation::redirect($abstract)->with('status', 'Abstract updated.');
+        return \App\Support\DocumentNavigation::redirect($abstract)->with('status', 'Abstract updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(Request $request, AbstractOfQuotation $abstract)

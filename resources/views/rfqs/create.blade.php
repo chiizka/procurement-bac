@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">New RFQ &mdash; PR {{ $pr->pr_no }}</h2>
-            <a href="{{ \App\Support\DocumentNavigation::url($pr) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
+            <a data-document-cancel href="{{ $cancelUrl }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         </div>
     </x-slot>
 

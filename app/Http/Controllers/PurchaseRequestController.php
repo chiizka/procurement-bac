@@ -7,6 +7,7 @@ use App\Enums\LineType;
 use App\Enums\Role;
 use App\Http\Requests\StorePurchaseRequestRequest;
 use App\Models\PurchaseRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,21 +19,29 @@ class PurchaseRequestController extends Controller
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position',
     ];
 
-    public function index()
+    public function index(Request $request)
     {
+        $search = trim($request->string('q')->substr(0, 100)->toString());
         $purchaseRequests = PurchaseRequest::with([
                 'rfqs.items',
                 'rfqs.twgReport.abstractOfQuotation.purchaseOrder',
                 'rfqs.twgReport.abstractOfQuotation.jobOrder',
             ])->withCount(['items', 'rfqs'])
             ->whereNull('group_id') // grouped PRs are shown inside their group PR
-            ->latest('pr_date')->latest('id')->paginate(15);
+            ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                ->where('pr_no', 'like', '%'.$search.'%')
+                ->orWhere('purpose', 'like', '%'.$search.'%')
+                ->orWhere('office_section', 'like', '%'.$search.'%')))
+            ->latest('pr_date')->latest('id')->paginate(15)->appends(['q' => $search]);
 
         $purchaseRequests->getCollection()
             ->where('is_group', true)
             ->load(['items.sourceItem.purchaseRequest:id,pr_no']);
 
-        return view('purchase-requests.index', compact('purchaseRequests'));
+        $list = array_filter(['q' => $search, 'page' => $purchaseRequests->currentPage() > 1 ? $purchaseRequests->currentPage() : null], fn ($value) => $value !== '' && $value !== null);
+        $request->session()->put('purchase_request_list', $list);
+
+        return view('purchase-requests.index', compact('purchaseRequests', 'search', 'list'));
     }
 
     public function create()
@@ -65,7 +74,7 @@ class PurchaseRequestController extends Controller
             ->with('status', $pr->status === DocStatus::Created ? 'PR created.' : 'PR saved as draft.');
     }
 
-    public function show(PurchaseRequest $purchaseRequest)
+    public function show(Request $request, PurchaseRequest $purchaseRequest)
     {
         $purchaseRequest->load([
             'items.sourceItem.purchaseRequest:id,pr_no',
@@ -79,7 +88,15 @@ class PurchaseRequestController extends Controller
             ]),
         ]);
 
-        return view('purchase-requests.show', ['pr' => $purchaseRequest]);
+        $list = array_filter([
+            'q' => $request->string('q')->substr(0, 100)->toString(),
+            'page' => max(1, $request->integer('page', 1)),
+        ], fn ($value) => $value !== '' && $value !== 1);
+
+        return view('purchase-requests.show', [
+            'pr' => $purchaseRequest,
+            'list' => $list ?: $request->session()->get('purchase_request_list', []),
+        ]);
     }
 
     public function printPreview(PurchaseRequest $purchaseRequest)
@@ -101,7 +118,7 @@ class PurchaseRequestController extends Controller
         $this->authorizeWrite();
         $this->ensureEditable($purchaseRequest);
 
-        DB::transaction(function () use ($request, $purchaseRequest) {
+        $log = DB::transaction(function () use ($request, $purchaseRequest) {
             $before = \App\Support\DocumentAudit::snapshot($purchaseRequest);
             $locked = $purchaseRequest->status === DocStatus::Created;
 
@@ -117,11 +134,11 @@ class PurchaseRequestController extends Controller
 
             $purchaseRequest->update($data);
             $this->syncItems($purchaseRequest, $request->input('items', []));
-            \App\Support\DocumentAudit::record($purchaseRequest, $before, $request->user());
+            return \App\Support\DocumentAudit::record($purchaseRequest, $before, $request->user());
         });
 
         return \App\Support\DocumentNavigation::redirect($purchaseRequest)
-            ->with('status', 'PR updated.');
+            ->with('status', 'PR updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(PurchaseRequest $purchaseRequest)

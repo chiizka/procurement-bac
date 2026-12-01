@@ -1,7 +1,23 @@
+@php
+    $next = \App\Support\LotWorkflow::next($pr, $rfq, auth()->user());
+    $abstract = $rfq->twgReport?->abstractOfQuotation;
+    $order = $abstract?->purchaseOrder ?? $abstract?->jobOrder;
+    $isJob = $order instanceof \App\Models\JobOrder;
+    $orderType = $order ? ($isJob ? 'Job Order' : 'Purchase Order') : 'Purchase or Job Order';
+    $orderRoute = $isJob ? 'job-orders' : 'purchase-orders';
+    $orderNumber = $isJob ? $order?->jo_no : $order?->po_no;
+    $orderTotal = $isJob ? $order?->grand_total : $order?->amount_due;
+    $visible = $order?->isViewableBy(auth()->user());
+    $canEditOrder = auth()->user()->hasRole(\App\Enums\Role::Procurement, \App\Enums\Role::Admin);
+    $canCreateOrder = auth()->user()->hasRole(\App\Enums\Role::Procurement);
+    $abstractCreated = $abstract?->status === \App\Enums\DocStatus::Created;
+    $awarded = $abstractCreated && $abstract->recommendation === 'award';
+@endphp
 <section class="border-t border-gray-200 py-5" aria-labelledby="rfq-{{ $rfq->id }}">
     <h5 id="rfq-{{ $rfq->id }}" class="font-semibold text-gray-900">{{ $rfq->lot_label ?: 'RFQ '.$rfq->rfq_no }}</h5>
+    @include('purchase-requests._lot-workflow')
     @if (session('status') && session('document_anchor') === 'rfq-'.$rfq->id)
-        <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+        <x-document-save-status />
     @endif
     <div class="mt-4 divide-y divide-gray-100 sm:pl-4">
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
@@ -12,7 +28,7 @@
             <div class="pr-document-actions">
                 <x-document-action :href="route('rfqs.print', $rfq)" preview :label="'Preview RFQ '.$rfq->rfq_no">Preview</x-document-action>
                 @if ($canWrite)
-                    <x-document-action :href="route('rfqs.edit', $rfq)">{{ $rfq->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
+                    <x-document-action :href="route('rfqs.edit', $rfq)" :primary="($next['stage'] ?? null) === 0">{{ $rfq->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                 @else
                     <span class="text-sm text-gray-500">Read-only</span>
                 @endif
@@ -31,10 +47,10 @@
                 @if ($rfq->twgReport)
                     <x-document-action :href="route('twg-reports.print', $rfq->twgReport)" preview :label="'Preview TWG '.$rfq->twgReport->twg_no">Preview</x-document-action>
                     @if ($canWrite)
-                        <x-document-action :href="route('twg-reports.edit', $rfq->twgReport)">{{ $rfq->twgReport->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
+                        <x-document-action :href="route('twg-reports.edit', $rfq->twgReport)" :primary="($next['stage'] ?? null) === 1">{{ $rfq->twgReport->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                     @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($canWrite && $rfq->status === \App\Enums\DocStatus::Created)
-                    <x-document-action :href="route('rfqs.twg-reports.create', $rfq)">Create TWG</x-document-action>
+                    <x-document-action :href="route('rfqs.twg-reports.create', $rfq)" primary>Create TWG</x-document-action>
                 @endif
             </div>
         </div>
@@ -52,73 +68,56 @@
                 @if ($abstract)
                     <x-document-action :href="route('abstracts.print', $abstract)" preview :label="'Preview Abstract '.$abstract->abstract_no">Preview</x-document-action>
                     @if ($canWrite)
-                        <x-document-action :href="route('abstracts.edit', $abstract)">{{ $abstract->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
+                        <x-document-action :href="route('abstracts.edit', $abstract)" :primary="($next['stage'] ?? null) === 2">{{ $abstract->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                     @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($canWrite && $rfq->twgReport?->status === \App\Enums\DocStatus::Created)
-                    <x-document-action :href="route('twg-reports.abstracts.create', $rfq->twgReport)">Create Abstract</x-document-action>
+                    <x-document-action :href="route('twg-reports.abstracts.create', $rfq->twgReport)" primary>Create Abstract</x-document-action>
                 @endif
             </div>
         </div>
-        {{-- Purchase Order: written by procurement only. Everyone else sees it once it is Created. --}}
-        @php($po = $abstract?->purchaseOrder)
-        @php($jo = $abstract?->jobOrder)
-        @php($isProcurement = auth()->user()->hasRole(\App\Enums\Role::Procurement))
-        @php($canEditOrder = auth()->user()->hasRole(\App\Enums\Role::Procurement, \App\Enums\Role::Admin))
-        @php($poVisible = $po && $po->isViewableBy(auth()->user()))
-        @php($awarded = $abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation === 'award')
+
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
-            <div>
+            <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-sm font-medium text-gray-900">Purchase Order</span>
-                    @if ($poVisible)<x-status-chip :status="$po->status->value" />
-                    @else <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">{{ $po ? 'In preparation' : 'Not started' }}</span>@endif
+                    <span class="text-sm font-medium text-gray-900">{{ $orderType }}</span>
+                    @if ($visible)
+                        <x-status-chip :status="$order->status->value" />
+                    @else
+                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">{{ $order ? 'In preparation' : ($abstractCreated && ! $awarded ? 'No award' : 'Not started') }}</span>
+                    @endif
                 </div>
                 <p class="mt-1 text-sm text-gray-500">
-                    @if ($poVisible)PO {{ $po->po_no }} &middot; {{ $po->supplier_name }} &middot; PhP {{ number_format($po->amount_due, 2) }}
-                    @elseif ($po)Not available until procurement creates it.
-                    @elseif ($jo)Not used. This lot has a Job Order.
-                    @elseif ($abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation !== 'award')No PO. The Abstract does not recommend an award.
-                    @else Available after the Abstract is Created with an award.@endif
+                    @if ($visible)
+                        {{ $orderNumber }} &middot; {{ $order->supplier_name }} &middot; PhP {{ number_format($orderTotal, 2) }}
+                    @elseif ($order)
+                        Available after Procurement creates the order.
+                    @elseif ($abstractCreated && ! $awarded)
+                        The Abstract does not recommend an award.
+                    @elseif ($awarded)
+                        {{ $canCreateOrder ? 'Select the order type to continue.' : 'Awaiting Procurement.' }}
+                    @else
+                        Available after the Abstract is created with an award.
+                    @endif
                 </p>
             </div>
-            <div class="pr-document-actions">
-                @if ($poVisible)
-                    <x-document-action :href="route('purchase-orders.print', $po)" preview :label="'Preview PO '.$po->po_no">Preview</x-document-action>
+            @if ($visible)
+                <div class="pr-document-actions">
+                    <x-document-action :href="route($orderRoute.'.print', $order)" preview :label="'Preview '.$orderType.' '.$orderNumber">Preview</x-document-action>
                     @if ($canEditOrder)
-                        <x-document-action :href="route('purchase-orders.edit', $po)">{{ $po->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
-                    @else <span class="text-sm text-gray-500">Read-only</span>@endif
-                @elseif ($isProcurement && $awarded && ! $po && ! $jo)
-                    <x-document-action :href="route('abstracts.purchase-orders.create', $abstract)">Create PO</x-document-action>
-                @endif
-            </div>
-        </div>
-        {{-- Job Order: for work or services. A lot gets a PO or a JO, not both. Procurement writes it. --}}
-        @php($joVisible = $jo && $jo->isViewableBy(auth()->user()))
-        <div class="flex flex-wrap items-center justify-between gap-4 py-3">
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-sm font-medium text-gray-900">Job Order</span>
-                    @if ($joVisible)<x-status-chip :status="$jo->status->value" />
-                    @else <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">{{ $jo ? 'In preparation' : 'Not started' }}</span>@endif
+                        <x-document-action :href="route($orderRoute.'.edit', $order)" :primary="($next['stage'] ?? null) === 3">{{ $order->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
+                    @else
+                        <span class="text-sm text-gray-500">Read-only</span>
+                    @endif
                 </div>
-                <p class="mt-1 text-sm text-gray-500">
-                    @if ($joVisible)JO {{ $jo->jo_no }} &middot; {{ $jo->supplier_name }} &middot; PhP {{ number_format($jo->grand_total, 2) }}
-                    @elseif ($jo)Not available until procurement creates it.
-                    @elseif ($po)Not used. This lot has a Purchase Order.
-                    @elseif ($abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation !== 'award')No JO. The Abstract does not recommend an award.
-                    @else Available after the Abstract is Created with an award.@endif
-                </p>
-            </div>
-            <div class="pr-document-actions">
-                @if ($joVisible)
-                    <x-document-action :href="route('job-orders.print', $jo)" preview :label="'Preview JO '.$jo->jo_no">Preview</x-document-action>
-                    @if ($canEditOrder)
-                        <x-document-action :href="route('job-orders.edit', $jo)">{{ $jo->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
-                    @else <span class="text-sm text-gray-500">Read-only</span>@endif
-                @elseif ($isProcurement && $awarded && ! $po && ! $jo)
-                    <x-document-action :href="route('abstracts.job-orders.create', $abstract)">Create JO</x-document-action>
-                @endif
-            </div>
+            @elseif ($canCreateOrder && $awarded && ! $order)
+                <details class="w-full sm:w-auto">
+                    <summary class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500">Choose order type</summary>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <x-document-action :href="route('abstracts.purchase-orders.create', $abstract)">Purchase Order</x-document-action>
+                        <x-document-action :href="route('abstracts.job-orders.create', $abstract)">Job Order</x-document-action>
+                    </div>
+                </details>
+            @endif
         </div>
     </div>
 </section>

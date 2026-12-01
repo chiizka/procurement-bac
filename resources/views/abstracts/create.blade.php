@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header"><div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-xl font-semibold text-gray-800">New Abstract</h2>
-        <a href="{{ \App\Support\DocumentNavigation::url($twg) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
+        <a data-document-cancel href="{{ \App\Support\DocumentNavigation::url($twg) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
     </div></x-slot>
     <div class="py-8"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         @include('abstracts._form', ['action' => route('twg-reports.abstracts.store', $twg), 'method' => 'POST'])

@@ -12,10 +12,10 @@ use Illuminate\Http\RedirectResponse;
 
 class DocumentNavigation
 {
-    public static function url(PurchaseRequest|Rfq|TwgReport|AbstractOfQuotation|PurchaseOrder|JobOrder $document): string
+    public static function url(PurchaseRequest|Rfq|TwgReport|AbstractOfQuotation|PurchaseOrder|JobOrder $document, array $list = []): string
     {
         if ($document instanceof PurchaseRequest) {
-            return route('purchase-requests.show', $document).'#documents-heading';
+            return route('purchase-requests.show', ['purchase_request' => $document, ...$list]).'#documents-heading';
         }
         $rfq = match (true) {
             $document instanceof Rfq => $document,
@@ -23,7 +23,7 @@ class DocumentNavigation
             $document instanceof AbstractOfQuotation => $document->twgReport->rfq,
             default => $document->abstractOfQuotation->twgReport->rfq,
         };
-        return route('purchase-requests.show', $rfq->purchase_request_id).'#rfq-'.$rfq->id;
+        return route('purchase-requests.show', ['purchase_request' => $rfq->purchase_request_id, ...$list]).'#rfq-'.$rfq->id;
     }
 
     public static function redirect(PurchaseRequest|Rfq|TwgReport|AbstractOfQuotation|PurchaseOrder|JobOrder $document): RedirectResponse

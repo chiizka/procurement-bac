@@ -13,7 +13,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <a href="{{ route('rfqs.print', $rfq) }}"
-                   class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Print</a>
+                   class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Print</a>
                 <a href="{{ route('purchase-requests.show', $rfq->purchaseRequest) }}" class="text-sm text-gray-600 hover:underline">Back to PR</a>
             </div>
         </div>
@@ -85,7 +85,7 @@
                         </a>
                     @elseif (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
                         <a href="{{ route('rfqs.twg-reports.create', $rfq) }}"
-                        class="rounded-md bg-gray-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700">+ Create TWG Report</a>
+                        class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">+ Create TWG Report</a>
                     @endif
                 </div>
             @endif
@@ -93,7 +93,7 @@
             @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
                 <div class="flex items-center gap-3">
                     <a href="{{ route('rfqs.edit', $rfq) }}"
-                       class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Edit</a>
+                       class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Edit</a>
 
                     @if ($rfq->status === \App\Enums\DocStatus::Draft)
                         <form method="POST" action="{{ route('rfqs.destroy', $rfq) }}"

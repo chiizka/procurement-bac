@@ -12,7 +12,7 @@
 
     <div class="py-8">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
-            <form method="POST" action="{{ route('group-purchase-requests.store') }}" class="space-y-6"
+            <form data-document-form method="POST" action="{{ route('group-purchase-requests.store') }}" class="space-y-6"
                   x-data="groupEditor(@js($available), @js(old('lots', [])))">
                 @csrf
 
@@ -126,10 +126,11 @@
 
                 <div class="flex items-center gap-3">
                     <button type="submit"
-                            class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create Group PR</button>
-                    <a href="{{ route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Create Group PR</button>
+                    <a data-document-cancel href="{{ route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
                 </div>
             </form>
+            <x-discard-dialog />
         </div>
     </div>
 

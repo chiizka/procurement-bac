@@ -9,6 +9,8 @@ use App\Http\Requests\StoreRfqRequest;
 use App\Models\PurchaseRequest;
 use App\Models\Rfq;
 use App\Models\RfqItem;
+use App\Support\DocumentNavigation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -25,16 +27,24 @@ class RfqController extends Controller
     //   GET  rfqs/{rfq}  /edit  PUT/PATCH  DELETE
     //   GET  rfqs/{rfq}/print                     printPreview
 
-    public function create(PurchaseRequest $purchaseRequest)
+    public function create(Request $request, PurchaseRequest $purchaseRequest)
     {
         $this->authorizeWrite();
         $this->ensureCreatedPr($purchaseRequest);
         $purchaseRequest->load('items');
+        $lot = $request->integer('lot');
+        $cancelUrl = DocumentNavigation::url($purchaseRequest);
+        if ($purchaseRequest->is_group && $purchaseRequest->items->contains(
+            fn ($item) => $item->id === $lot && $item->line_type === LineType::LotHeader
+        )) {
+            $cancelUrl = route('purchase-requests.show', $purchaseRequest).'#lot-'.$lot;
+        }
 
         return view('rfqs.create', [
             'pr' => $purchaseRequest,
             'rfq' => null,
             'usage' => $this->usage($purchaseRequest),
+            'cancelUrl' => $cancelUrl,
         ]);
     }
 
@@ -92,7 +102,7 @@ class RfqController extends Controller
     {
         $this->authorizeWrite();
 
-        DB::transaction(function () use ($request, $rfq) {
+        $log = DB::transaction(function () use ($request, $rfq) {
             $before = \App\Support\DocumentAudit::snapshot($rfq);
             $locked = $rfq->status === DocStatus::Created;
 
@@ -108,10 +118,10 @@ class RfqController extends Controller
 
             $rfq->update($data);
             $this->syncItems($rfq, $request->input('items', []));
-            \App\Support\DocumentAudit::record($rfq, $before, $request->user());
+            return \App\Support\DocumentAudit::record($rfq, $before, $request->user());
         });
 
-        return \App\Support\DocumentNavigation::redirect($rfq)->with('status', 'RFQ updated.');
+        return \App\Support\DocumentNavigation::redirect($rfq)->with('status', 'RFQ updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(Rfq $rfq)

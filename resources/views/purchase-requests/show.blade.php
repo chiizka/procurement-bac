@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">PR {{ $pr->pr_no }}</h2>
-            <a href="{{ route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Back to list</a>
+            <h2 class="text-2xl font-bold text-gray-900 leading-tight">PR {{ $pr->pr_no }}</h2>
+            <a href="{{ route('purchase-requests.index', $list) }}" class="text-sm text-gray-600 hover:underline">Back to purchase requests</a>
         </div>
     </x-slot>
     @php
@@ -13,7 +13,7 @@
         $cov = $pr->coverage();
     @endphp
     <style>
-        #documents-heading, [id^="rfq-"] { scroll-margin-top: 1rem; }
+        #documents-heading, [id^="rfq-"], [id^="lot-"] { scroll-margin-top: 1rem; }
         .pr-document-actions { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: .75rem; width: 21rem; max-width: 100%; }
         .pr-document-actions > a[target] { width: 100%; }
         .pr-document-actions > a:not([target]) { justify-self: start; }
@@ -22,7 +22,7 @@
         @media (max-width: 639px) { .pr-document-actions { width: 100%; grid-template-columns: 7.5rem minmax(0, 1fr); } }
     </style>
     <div class="py-8">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-5xl mx-auto px-6 sm:px-10 space-y-6">
             @if (session('status') && ! session('document_anchor'))
                 <div role="status" class="rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
@@ -32,7 +32,7 @@
                     This PR is locked. Open the group overview for its RFQs and TWG reports.
                 </div>
             @endif
-            <section class="rounded-xl border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="key-details">
+            <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 sm:p-8" aria-labelledby="key-details">
                 <h3 id="key-details" class="text-lg font-semibold text-gray-900">Key details</h3>
                 <p class="mt-4 whitespace-pre-line text-gray-800">{{ $pr->purpose }}</p>
                 <p class="mt-4 font-semibold text-gray-900">{{ $pr->office_section }} &middot; PhP {{ number_format($pr->total_amount, 2) }}</p>
@@ -96,10 +96,10 @@
 
                 </details>
             </section>
-            <section class="rounded-xl border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="documents-heading">
+            <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 sm:p-8" aria-labelledby="documents-heading">
                 <h3 id="documents-heading" class="text-lg font-semibold text-gray-900">Documents</h3>
                 @if (session('status') && session('document_anchor') === 'documents-heading')
-                    <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+                    <x-document-save-status />
                 @endif
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
                     <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-gray-900">Purchase Request</h4><x-status-chip :status="$pr->status->value" /></div>
@@ -107,14 +107,19 @@
                         <x-document-action :href="route('purchase-requests.print', $pr)" preview label="Preview purchase request">Preview</x-document-action>
                         @if ($canEditPr)
                             <x-document-action :href="route('purchase-requests.edit', $pr)">{{ $isCreatedPr ? 'Edit' : 'Continue draft' }}</x-document-action>
+                        @elseif ($canWrite && $pr->group)
+                            <details class="text-sm text-gray-600">
+                                <summary class="cursor-pointer font-medium text-gray-900 focus-visible:ring-2 focus-visible:ring-indigo-500">Locked by group PR</summary>
+                                <p class="mt-2">This request is part of <a href="{{ \App\Support\DocumentNavigation::url($pr->group) }}" class="font-medium text-indigo-600 underline">PR {{ $pr->group->pr_no }}</a>.</p>
+                            </details>
                         @else
-                            <span class="text-sm text-gray-500">{{ $canWrite ? ($pr->group_id ? 'Locked by group PR' : 'Locked by RFQs') : 'Read-only' }}</span>
+                            <span class="text-sm text-gray-500">Read-only</span>
                         @endif
                     </div>
                 </div>
                 @unless ($pr->group_id)
                     <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 py-4">
-                        <div><h4 class="font-semibold text-gray-900">RFQs and TWG reports</h4><p class="mt-1 text-sm text-gray-500">Coverage: {{ $cov['covered'] }} of {{ $cov['total'] }} PR items are on an RFQ.</p></div>
+                        <div><h4 class="font-semibold text-gray-900">Lot documents</h4><p class="mt-1 text-sm text-gray-500">Coverage: {{ $cov['covered'] }} of {{ $cov['total'] }} PR items are on an RFQ.</p></div>
                         @if ($canCreateRfq && $pr->rfqs->isNotEmpty())
                             <x-document-action :href="route('purchase-requests.rfqs.create', $pr)">New RFQ</x-document-action>
                         @endif
@@ -124,17 +129,23 @@
                     @endforeach
                     @if ($pr->is_group)
                         @foreach ($pr->lots() as $lot)
-                            @if (! $pr->rfqs->contains(fn ($rfq) => $rfq->items->contains(fn ($item) => in_array($item->pr_item_id, $lot['item_ids']))))
-                                <div class="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
-                                    <div><h5 class="font-semibold text-gray-900">{{ $lot['name'] }}</h5><p class="mt-1 text-sm text-gray-500">Request for Quotation &middot; Not started</p></div>
-                                    @if ($canCreateRfq)<x-document-action :href="route('purchase-requests.rfqs.create', $pr)">Create RFQ</x-document-action>@endif
+                            @if (\App\Support\LotWorkflow::rfqsForLot($pr, $lot)->isEmpty())
+                                <div id="lot-{{ $lot['item_ids'][0] }}" class="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
+                                    <div><h5 class="font-semibold text-gray-900">{{ $lot['name'] }}</h5>
+                                        @include('purchase-requests._lot-workflow', ['rfq' => null, 'next' => \App\Support\LotWorkflow::next($pr, null, auth()->user())])
+                                    </div>
+                                    @if ($canCreateRfq)<x-document-action :href="route('purchase-requests.rfqs.create', ['purchase_request' => $pr, 'lot' => $lot['item_ids'][0]])" primary>Create RFQ</x-document-action>@endif
                                 </div>
                             @endif
                         @endforeach
                     @elseif ($pr->rfqs->isEmpty())
                         <div class="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
-                            <div><h5 class="font-semibold text-gray-900">Request for Quotation</h5><p class="mt-1 text-sm text-gray-500">{{ $isCreatedPr ? 'Not started' : 'Create this PR before starting an RFQ.' }}</p></div>
-                            @if ($canCreateRfq)<x-document-action :href="route('purchase-requests.rfqs.create', $pr)">Create RFQ</x-document-action>@endif
+                            <div>
+                                <h5 class="font-semibold text-gray-900">Request for Quotation</h5>
+                                @unless ($isCreatedPr)<p class="mt-1 text-sm text-gray-500">Create this PR before starting an RFQ.</p>@endunless
+                                @include('purchase-requests._lot-workflow', ['rfq' => null, 'next' => \App\Support\LotWorkflow::next($pr, null, auth()->user())])
+                            </div>
+                            @if ($canCreateRfq)<x-document-action :href="route('purchase-requests.rfqs.create', $pr)" primary>Create RFQ</x-document-action>@endif
                         </div>
                     @endif
                 @endunless

@@ -74,7 +74,7 @@ class JobOrderController extends Controller
     public function update(Request $request, JobOrder $jobOrder)
     {
         $this->authorizeWrite($request, true);
-        DB::transaction(function () use ($request, $jobOrder) {
+        $log = DB::transaction(function () use ($request, $jobOrder) {
             $locked = JobOrder::lockForUpdate()->findOrFail($jobOrder->id);
             $before = \App\Support\DocumentAudit::snapshot($locked);
             [$data, $built] = $this->validated($request, $locked->abstractOfQuotation, $locked);
@@ -87,10 +87,10 @@ class JobOrderController extends Controller
             $locked->update($data);
             $locked->items()->delete();
             $locked->items()->createMany($this->itemRows($built['lines']));
-            \App\Support\DocumentAudit::record($locked, $before, $request->user());
+            return \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
 
-        return \App\Support\DocumentNavigation::redirect($jobOrder)->with('status', 'Job Order updated.');
+        return \App\Support\DocumentNavigation::redirect($jobOrder)->with('status', 'Job Order updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(Request $request, JobOrder $jobOrder)

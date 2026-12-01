@@ -1,25 +1,52 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Purchase Requests</h2>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="text-2xl font-bold text-gray-900 leading-tight">Purchase Requests</h2>
             @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
                 <div class="flex items-center gap-2">
                     <a href="{{ route('purchase-requests.create') }}"
-                       class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">New PR</a>
+                       class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">New PR</a>
                     <a href="{{ route('group-purchase-requests.create') }}"
-                       class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Group PRs</a>
+                       class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">Group PRs</a>
                 </div>
             @endif
         </div>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-6 sm:px-10">
             @if (session('status'))
                 <div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
+            @if ($search !== '' || $purchaseRequests->total() > 0)
+                <form action="{{ route('purchase-requests.index') }}" class="mb-6 flex flex-wrap items-end gap-3">
+                    <div class="w-full sm:max-w-md">
+                        <label for="pr-search" class="block text-sm font-medium text-gray-700">Search purchase requests</label>
+                        <input id="pr-search" type="search" name="q" value="{{ $search }}" maxlength="100" placeholder="PR number, purpose, or office"
+                               class="mt-1 block w-full rounded-lg border-gray-300 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <x-primary-button>Search</x-primary-button>
+                    @if ($search !== '' && $purchaseRequests->isNotEmpty())
+                        <a href="{{ route('purchase-requests.index') }}" class="self-center text-sm font-medium text-indigo-600 hover:underline">Clear filters</a>
+                    @endif
+                </form>
+            @endif
 
-            <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
+            @if ($purchaseRequests->isEmpty())
+                <section class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10">
+                    @if ($search !== '')
+                        <h3 class="text-2xl font-bold text-gray-900">No matching purchase requests</h3>
+                        <a href="{{ route('purchase-requests.index') }}" class="mt-6 inline-flex text-sm font-medium text-indigo-600 hover:underline">Clear filters</a>
+                    @else
+                    <h3 class="text-2xl font-bold text-gray-900">No purchase requests yet</h3>
+                    @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
+                        <a href="{{ route('purchase-requests.create') }}" class="mt-6 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500">Create a purchase request</a>
+                    @endif
+                    @endif
+                </section>
+            @else
+                @include('purchase-requests._mobile-list')
+            <div class="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 lg:block">
                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
                         <tr>
@@ -33,7 +60,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse ($purchaseRequests as $pr)
+                        @foreach ($purchaseRequests as $pr)
                             <tr>
                                 <td class="px-4 py-3 font-medium text-gray-900">
                                     {{ $pr->pr_no }}
@@ -47,21 +74,11 @@
                                 <td class="px-4 py-3 text-right">{{ number_format($pr->total_amount, 2) }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium {{ $pr->status === \App\Enums\DocStatus::Created ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700' }}" aria-label="PR {{ $pr->status->value }}" title="PR {{ $pr->status->value }}">
-                                            PR
-                                            @if ($pr->status === \App\Enums\DocStatus::Created)
-                                                <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 10 4 4 8-8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                                            @else
-                                                Draft
-                                            @endif
-                                        </span>
-                                        @unless ($pr->is_group)
-                                            @include('purchase-requests._progress', ['rfqs' => $pr->rfqs])
-                                        @endunless
+                                        @include('purchase-requests._request-status')
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('purchase-requests.show', $pr) }}" class="text-indigo-600 hover:underline">View</a>
+                                    <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">Documents</a>
                                     @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
                                         <a href="{{ route('purchase-requests.edit', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Edit</a>
                                     @endif
@@ -74,10 +91,10 @@
                                     <tr class="bg-gray-50 text-xs text-gray-700">
                                         <td class="py-2 pl-10 pr-4 font-medium">
                                             @php
-                                                $lotRfqs = $pr->rfqs->filter(fn ($rfq) => $rfq->items->contains(fn ($item) => in_array($item->pr_item_id, $lot['item_ids'])));
+                                                $lotRfqs = \App\Support\LotWorkflow::rfqsForLot($pr, $lot);
                                             @endphp
                                             @forelse ($lotRfqs as $lotRfq)
-                                                <a href="{{ \App\Support\DocumentNavigation::url($lotRfq) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
+                                                <a href="{{ \App\Support\DocumentNavigation::url($lotRfq, $list) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
                                             @empty
                                                 <span class="text-gray-500">No RFQ yet</span>
                                             @endforelse
@@ -94,14 +111,13 @@
                                     </tr>
                                 @endforeach
                             @endif
-                        @empty
-                            <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No purchase requests yet.</td></tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
 
-            <div class="mt-4">{{ $purchaseRequests->links() }}</div>
+            <div class="mt-6">{{ $purchaseRequests->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

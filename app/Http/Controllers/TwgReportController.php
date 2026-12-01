@@ -108,7 +108,7 @@ class TwgReportController extends Controller
         $this->authorizeWrite();
         $data = $this->clean($request->validate($this->rules($request, $twgReport)));
 
-        DB::transaction(function () use ($data, $request, $twgReport) {
+        $log = DB::transaction(function () use ($data, $request, $twgReport) {
             $twgReport = TwgReport::lockForUpdate()->findOrFail($twgReport->id);
             $locked = $twgReport->status === DocStatus::Created;
             $before = \App\Support\DocumentAudit::snapshot($twgReport);
@@ -135,10 +135,10 @@ class TwgReportController extends Controller
 
             $twgReport->update($payload);
             $this->syncSuppliers($twgReport, $twgReport->rfq()->with('items')->first(), $data['suppliers'] ?? []);
-            \App\Support\DocumentAudit::record($twgReport, $before, $request->user());
+            return \App\Support\DocumentAudit::record($twgReport, $before, $request->user());
         });
 
-        return \App\Support\DocumentNavigation::redirect($twgReport)->with('status', 'TWG report updated.');
+        return \App\Support\DocumentNavigation::redirect($twgReport)->with('status', 'TWG report updated.')->with('document_edit_log_id', $log?->id);
     }
 
     public function destroy(TwgReport $twgReport)

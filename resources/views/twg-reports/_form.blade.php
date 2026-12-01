@@ -44,7 +44,7 @@
     $abc = old('abc', $twg?->abc ?? $rfq->total_amount);
 @endphp
 
-<form method="POST" action="{{ $action }}" class="space-y-6"
+<form data-document-form method="POST" action="{{ $action }}" class="space-y-6"
       x-data="twgEditor(@js($items), @js($suppliers), @js($findings), @js($signatories), @js((float) $abc))">
     @csrf
     @if ($method === 'PUT') @method('PUT') @endif
@@ -261,16 +261,17 @@
     <div class="flex items-center gap-3">
         @if ($locked)
             <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Save changes</button>
+                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Save changes</button>
         @else
             <button type="submit" name="action" value="draft"
                     class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>
             <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create TWG Report</button>
+                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Create TWG Report</button>
         @endif
-        <a href="{{ \App\Support\DocumentNavigation::url($twg ?? $rfq) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a data-document-cancel href="{{ \App\Support\DocumentNavigation::url($twg ?? $rfq) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+<x-discard-dialog />
 
 <x-document-edit-logs :document="$twg" />
 

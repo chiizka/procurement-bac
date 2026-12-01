@@ -29,7 +29,7 @@
     ])->values()->all();
 @endphp
 
-<form method="POST" action="{{ $action }}" class="space-y-6">
+<form data-document-form method="POST" action="{{ $action }}" class="space-y-6">
     @csrf
     @if ($method === 'PUT') @method('PUT') @endif
 
@@ -107,7 +107,7 @@
                     <button type="button" @click="selectAll()" class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Tick all</button>
                     <button type="button" @click="picked = []" class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Clear</button>
                     <button type="button" @click="addPicked()" :disabled="!picked.length"
-                            class="rounded-md bg-gray-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-40">
+                            class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-40">
                         Add to RFQ (<span x-text="picked.length"></span>)
                     </button>
                 </div>
@@ -228,16 +228,17 @@
     <div class="flex items-center gap-3">
         @if ($locked)
             <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Save changes</button>
+                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Save changes</button>
         @else
             <button type="submit" name="action" value="draft"
                     class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>
             <button type="submit" name="action" value="created"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create RFQ</button>
+                    class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">Create RFQ</button>
         @endif
-        <a href="{{ \App\Support\DocumentNavigation::url($rfq ?? $pr) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a data-document-cancel href="{{ $cancelUrl ?? \App\Support\DocumentNavigation::url($rfq) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+<x-discard-dialog />
 
 <x-document-edit-logs :document="$rfq" />
 

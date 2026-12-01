@@ -39,6 +39,32 @@ class PurchaseRequestOverviewTest extends TestCase
         ]);
     }
 
+    public function test_dashboard_counts_group_lots_once_and_filters_to_the_next_stage(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::Bac]));
+        $group = $this->pr(['is_group' => true, 'total_amount' => 1000]);
+        $this->pr(['group_id' => $group->id, 'total_amount' => 1000]);
+        $this->pr(['status' => 'draft', 'total_amount' => 250]);
+        $lot = $group->items()->create(['sort_order' => 1, 'line_type' => 'lot_header', 'description' => 'Shared lot']);
+        foreach (['FIRST', 'SECOND'] as $number) {
+            $this->rfq($group, $number)->items()->create([
+                'pr_item_id' => $lot->id, 'sort_order' => 1, 'line_type' => 'lot_header', 'description' => 'Shared lot',
+            ]);
+        }
+        $unstarted = $group->items()->create(['sort_order' => 2, 'line_type' => 'lot_header', 'description' => 'Unstarted lot']);
+
+        $this->get(route('dashboard', ['stage' => 'TWG']))->assertOk()
+            ->assertViewHas('totalPrs', 2)
+            ->assertViewHas('queueSize', 2)
+            ->assertViewHas('worklistSize', 1)
+            ->assertSee('₱1,250.00')->assertSee('Shared lot')->assertSee('Create TWG')->assertDontSee('Unstarted lot');
+        $this->get(route('dashboard', ['stage' => 'RFQ']))->assertOk()
+            ->assertViewHas('worklistSize', 1)->assertSee('Unstarted lot')
+            ->assertSee('#lot-'.$unstarted->id)->assertDontSee('Shared lot');
+        $this->get(route('purchase-requests.rfqs.create', ['purchase_request' => $group, 'lot' => $unstarted->id]))
+            ->assertOk()->assertSee('href="'.route('purchase-requests.show', $group).'#lot-'.$unstarted->id.'"', false);
+    }
+
     public function test_overview_links_directly_to_documents_and_keeps_rfq_editable(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
