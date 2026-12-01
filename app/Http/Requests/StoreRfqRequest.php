@@ -37,6 +37,7 @@ class StoreRfqRequest extends FormRequest
             'delivery_area' => ['nullable', 'string', 'max:255'],
 
             'items' => $creating ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'items.*.id' => ['nullable', 'integer', 'distinct'],
             'items.*.pr_item_id' => ['nullable', 'integer', 'exists:pr_items,id'],
             'items.*.line_type' => ['required', Rule::enum(LineType::class)],
             'items.*.stock_no' => ['nullable', 'string', 'max:50'],

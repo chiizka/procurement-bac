@@ -20,18 +20,17 @@ class PurchaseRequestController extends Controller
 
     public function index()
     {
-        $purchaseRequests = PurchaseRequest::withCount([
-                'items',
-                'rfqs',
-                'rfqs as rfqs_created_count' => fn ($q) => $q->where('status', 'created'),
-                'rfqs as twgs_created_count' => fn ($q) => $q->whereHas('twgReport', fn ($twg) => $twg->where('status', 'created')),
-            ])
+        $purchaseRequests = PurchaseRequest::with([
+                'rfqs.items',
+                'rfqs.twgReport.abstractOfQuotation.purchaseOrder',
+                'rfqs.twgReport.abstractOfQuotation.jobOrder',
+            ])->withCount(['items', 'rfqs'])
             ->whereNull('group_id') // grouped PRs are shown inside their group PR
             ->latest('pr_date')->latest('id')->paginate(15);
 
         $purchaseRequests->getCollection()
             ->where('is_group', true)
-            ->load(['items.sourceItem.purchaseRequest:id,pr_no', 'rfqs.items']);
+            ->load(['items.sourceItem.purchaseRequest:id,pr_no']);
 
         return view('purchase-requests.index', compact('purchaseRequests'));
     }
@@ -72,6 +71,7 @@ class PurchaseRequestController extends Controller
             'items.sourceItem.purchaseRequest:id,pr_no',
             'rfqs.items',
             'rfqs.twgReport.abstractOfQuotation.purchaseOrder',
+            'rfqs.twgReport.abstractOfQuotation.jobOrder',
             'group',    // the group PR this PR belongs to (if any)
             'members',  // the PRs inside this PR (if it is a group PR)
             'rfqs' => fn ($q) => $q->withCount([
@@ -101,9 +101,8 @@ class PurchaseRequestController extends Controller
         $this->authorizeWrite();
         $this->ensureEditable($purchaseRequest);
 
-        $this->ensureEditable($purchaseRequest);
-
         DB::transaction(function () use ($request, $purchaseRequest) {
+            $before = \App\Support\DocumentAudit::snapshot($purchaseRequest);
             $locked = $purchaseRequest->status === DocStatus::Created;
 
             $data = $request->safe()->only(self::HEADER_FIELDS);
@@ -118,6 +117,7 @@ class PurchaseRequestController extends Controller
 
             $purchaseRequest->update($data);
             $this->syncItems($purchaseRequest, $request->input('items', []));
+            \App\Support\DocumentAudit::record($purchaseRequest, $before, $request->user());
         });
 
         return redirect()->route('purchase-requests.show', $purchaseRequest)
@@ -144,39 +144,15 @@ class PurchaseRequestController extends Controller
 
     /**
      * A PR that was grouped is locked (its items were copied into the group PR),
-     * and a group PR can't be edited once it has RFQs, because syncItems()
-     * deletes and recreates every item, which would break the RFQ links.
+     * while the group PR is edited directly. Item IDs survive ordinary edits.
      */
     private function ensureEditable(PurchaseRequest $pr): void
     {
         abort_if($pr->group_id !== null, 403, 'This PR is in a group PR and is locked.');
-        abort_if($pr->is_group && $pr->rfqs()->exists(), 403, 'This group PR already has RFQs and can no longer be edited.');
     }
 
     private function syncItems(PurchaseRequest $pr, array $rows): void
     {
-        $pr->items()->delete();
-        $total = 0;
-
-        foreach (array_values($rows) as $i => $row) {
-            $isItem = $row['line_type'] === LineType::Item->value;
-            $qty = $isItem ? ($row['quantity'] ?? null) : null;
-            $cost = $isItem ? ($row['unit_cost'] ?? null) : null;
-            $amount = ($qty !== null && $cost !== null) ? round($qty * $cost, 2) : null;
-            $total += $amount ?? 0;
-
-            $pr->items()->create([
-                'sort_order' => $i + 1,
-                'line_type' => $row['line_type'],
-                'stock_no' => $row['stock_no'] ?? null,
-                'unit' => $row['unit'] ?? null,
-                'description' => $row['description'],
-                'quantity' => $qty,
-                'unit_cost' => $cost,
-                'amount' => $amount,
-            ]);
-        }
-
-        $pr->update(['total_amount' => $total]);
+        \App\Support\DocumentItems::sync($pr, $rows);
     }
 }

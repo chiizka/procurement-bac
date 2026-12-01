@@ -42,6 +42,7 @@ class StorePurchaseRequestRequest extends FormRequest
             'approved_by_position' => ['nullable', 'string', 'max:255'],
 
             'items' => $creating ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
+            'items.*.id' => ['nullable', 'integer', 'distinct'],
             'items.*.line_type' => ['required', Rule::enum(LineType::class)],
             'items.*.stock_no' => ['nullable', 'string', 'max:50'],
             'items.*.unit' => ['nullable', 'string', 'max:50'],

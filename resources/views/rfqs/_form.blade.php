@@ -6,6 +6,7 @@
 
     // Rows already on this RFQ (editing, or re-showing the form after a validation error).
     $rows = old('items', $rfq ? $rfq->items->map(fn ($i) => [
+        'id' => $i->id,
         'pr_item_id' => $i->pr_item_id,
         'line_type' => $i->line_type->value,
         'stock_no' => $i->stock_no,
@@ -185,6 +186,7 @@
                         <template x-for="(row, i) in rows" :key="row.key">
                             <tr class="align-top border-t">
                                 <td class="px-2 py-2">
+                                    <input type="hidden" :name="`items[${i}][id]`" :value="row.id">
                                     <input type="hidden" :name="`items[${i}][pr_item_id]`" :value="row.pr_item_id">
                                     <select :name="`items[${i}][line_type]`" x-model="row.line_type" class="{{ $input }}">
                                         <option value="item">Item</option>
@@ -237,6 +239,8 @@
     </div>
 </form>
 
+<x-document-edit-logs :document="$rfq" />
+
 <script>
     function rfqEditor(source, initial) {
         let counter = 0;
@@ -244,6 +248,7 @@
         const make = (r = {}) => ({
             custom_unit: !!r.unit && !units.includes(r.unit),
             key: counter++,
+            id: r.id ?? '',
             pr_item_id: r.pr_item_id ?? '',
             line_type: r.line_type ?? 'item',
             stock_no: r.stock_no ?? '',

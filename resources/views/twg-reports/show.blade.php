@@ -69,6 +69,7 @@
                                         <td class="px-4 py-2 text-right whitespace-nowrap">
                                             @if ($quote)
                                                 {{ number_format(round((float) $item->quantity * (float) $quote->unit_price, 2), 2) }}
+                                                @if (filled($quote->brand))<div class="mt-1 text-xs" style="color: #60a5fa">{{ $quote->brand }}</div>@endif
                                             @else
                                                 <span class="text-gray-400">No Quotation</span>
                                             @endif
@@ -140,7 +141,7 @@
                 @endif
             </div>
 
-            @if ($canWrite && ! $twg->abstractOfQuotation)
+            @if ($canWrite)
                 <div class="flex items-center gap-3">
                     <a href="{{ route('twg-reports.edit', $twg) }}"
                        class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Edit</a>
@@ -155,6 +156,7 @@
                     @endif
                 </div>
             @endif
+            <x-document-edit-logs :document="$twg" />
         </div>
     </div>
 </x-app-layout>

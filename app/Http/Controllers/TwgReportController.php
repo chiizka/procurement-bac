@@ -94,7 +94,6 @@ class TwgReportController extends Controller
     public function edit(TwgReport $twgReport)
     {
         $this->authorizeWrite();
-        abort_if($twgReport->abstractOfQuotation()->exists(), 403, 'This TWG report is locked by its Abstract.');
         $twgReport->load(['rfq.items', 'rfq.purchaseRequest', 'suppliers.quotes']);
 
         return view('twg-reports.edit', [
@@ -107,14 +106,12 @@ class TwgReportController extends Controller
     public function update(Request $request, TwgReport $twgReport)
     {
         $this->authorizeWrite();
-
-        abort_if($twgReport->abstractOfQuotation()->exists(), 403, 'This TWG report is locked by its Abstract.');
         $data = $this->clean($request->validate($this->rules($request, $twgReport)));
 
         DB::transaction(function () use ($data, $request, $twgReport) {
             $twgReport = TwgReport::lockForUpdate()->findOrFail($twgReport->id);
-            abort_if($twgReport->abstractOfQuotation()->exists(), 403, 'This TWG report is locked by its Abstract.');
             $locked = $twgReport->status === DocStatus::Created;
+            $before = \App\Support\DocumentAudit::snapshot($twgReport);
 
             $payload = [
                 'twg_date' => $data['twg_date'],
@@ -138,6 +135,7 @@ class TwgReportController extends Controller
 
             $twgReport->update($payload);
             $this->syncSuppliers($twgReport, $twgReport->rfq()->with('items')->first(), $data['suppliers'] ?? []);
+            \App\Support\DocumentAudit::record($twgReport, $before, $request->user());
         });
 
         return redirect()->route('twg-reports.show', $twgReport)->with('status', 'TWG report updated.');
@@ -170,10 +168,13 @@ class TwgReportController extends Controller
 
             // a report can be saved as a draft without suppliers, but not created
             'suppliers' => [$creating ? 'required' : 'nullable', 'array', $creating ? 'min:1' : 'min:0'],
+            'suppliers.*.id' => ['nullable', 'integer', 'distinct'],
             'suppliers.*.name' => ['required', 'string', 'max:255'],
             'suppliers.*.remarks' => ['nullable', 'string', 'max:255'],
             'suppliers.*.quotes' => ['nullable', 'array'],
             'suppliers.*.quotes.*' => ['nullable', 'numeric', 'min:0'],
+            'suppliers.*.brands' => ['nullable', 'array'],
+            'suppliers.*.brands.*' => ['nullable', 'string', 'max:255'],
 
             'findings' => ['nullable', 'array'],
             'findings.*.scope' => ['nullable', 'string', 'max:255'],
@@ -209,14 +210,23 @@ class TwgReportController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        $twg->suppliers()->delete(); // quotes cascade
+        $existing = $twg->suppliers()->get()->keyBy('id');
+        $byPosition = $existing->values();
+        $kept = [];
 
         foreach (array_values($rows) as $i => $row) {
-            $supplier = $twg->suppliers()->create([
+            $id = array_key_exists('id', $row) ? ($row['id'] ?: null) : ($byPosition[$i]->id ?? null);
+            if ($id && (! $existing->has($id) || in_array((int) $id, $kept, true))) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['suppliers' => 'A supplier does not belong to this report or was submitted twice. Reload the form and try again.']);
+            }
+            $supplier = $id ? $existing[$id] : $twg->suppliers()->make();
+            $supplier->fill([
                 'sort_order' => $i + 1,
                 'name' => $row['name'],
                 'remarks' => $row['remarks'] ?? null,
-            ]);
+            ])->save();
+            $kept[] = (int) $supplier->id;
+            $quoted = [];
 
             foreach (($row['quotes'] ?? []) as $itemId => $price) {
                 // blank price = "No Quotation"; ignore ids that are not item lines of this RFQ
@@ -224,12 +234,24 @@ class TwgReportController extends Controller
                     continue;
                 }
 
-                $supplier->quotes()->create([
-                    'rfq_item_id' => (int) $itemId,
+                $supplier->quotes()->updateOrCreate(['rfq_item_id' => (int) $itemId], [
                     'unit_price' => $price,
+                    'brand' => $row['brands'][$itemId] ?? null,
                 ]);
+                $quoted[] = (int) $itemId;
+            }
+            $supplier->quotes()->whereNotIn('rfq_item_id', $quoted)->delete();
+        }
+        $removed = $existing->keys()->diff($kept)->all();
+        $abstract = $twg->abstractOfQuotation;
+        foreach ($removed as $id) {
+            if (($abstract && array_key_exists($id, $abstract->evaluations ?? []))
+                || \App\Models\PurchaseOrder::where('twg_supplier_id', $id)->exists()
+                || \App\Models\JobOrder::where('twg_supplier_id', $id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['suppliers' => 'A supplier used by an Abstract or order cannot be removed. Keep the supplier and edit its details instead.']);
             }
         }
+        $twg->suppliers()->whereIn('id', $removed)->delete();
     }
 
     private function ensureCreatedRfq(Rfq $rfq): void

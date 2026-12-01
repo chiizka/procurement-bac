@@ -43,7 +43,7 @@ class AbstractOfQuotationTest extends TestCase
         ], $changes);
     }
 
-    public function test_draft_flow_uses_twg_totals_and_locks_source_then_delete_unlocks_it(): void
+    public function test_draft_flow_uses_twg_totals_and_keeps_source_editable(): void
     {
         $twg = $this->source();
         $this->get(route('twg-reports.abstracts.create', $twg))->assertOk()->assertSee('No Quotation')->assertSee('value="96000"', false);
@@ -55,9 +55,9 @@ class AbstractOfQuotationTest extends TestCase
         $this->get(route('abstracts.show', $abstract))->assertOk()->assertSee('Manual remarks')->assertSee('96,000.00')->assertSee('No Quote Supplier');
         $this->get(route('abstracts.edit', $abstract))->assertOk()->assertSee('BAC Member One');
         $this->get(route('abstracts.print', $abstract))->assertOk()->assertSee('Ninety-Six Thousand Pesos and 84/100 Only')->assertSee('Head Name')->assertSee('Approved')->assertSee('Disapproved');
-        $this->get(route('twg-reports.edit', $twg))->assertForbidden();
-        $this->put(route('twg-reports.update', $twg), [])->assertForbidden();
-        $this->get(route('purchase-requests.show', $twg->rfq->purchase_request_id))->assertOk()->assertSee('Locked by Abstract')->assertSee(route('abstracts.print', $abstract), false);
+        $this->get(route('twg-reports.edit', $twg))->assertOk();
+        $this->put(route('twg-reports.update', $twg), [])->assertSessionHasErrors('twg_no');
+        $this->get(route('purchase-requests.show', $twg->rfq->purchase_request_id))->assertOk()->assertDontSee('Locked by Abstract')->assertSee(route('abstracts.print', $abstract), false);
         $this->delete(route('abstracts.destroy', $abstract))->assertRedirect();
         $this->get(route('twg-reports.edit', $twg))->assertOk();
     }

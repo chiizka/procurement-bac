@@ -65,7 +65,7 @@ class JobOrderController extends Controller
 
     public function edit(Request $request, JobOrder $jobOrder)
     {
-        $this->authorizeWrite($request);
+        $this->authorizeWrite($request, true);
         $jobOrder->load('items');
 
         return view('job-orders.edit', ['jo' => $jobOrder] + $this->formContext($jobOrder->abstractOfQuotation));
@@ -73,9 +73,10 @@ class JobOrderController extends Controller
 
     public function update(Request $request, JobOrder $jobOrder)
     {
-        $this->authorizeWrite($request);
+        $this->authorizeWrite($request, true);
         DB::transaction(function () use ($request, $jobOrder) {
             $locked = JobOrder::lockForUpdate()->findOrFail($jobOrder->id);
+            $before = \App\Support\DocumentAudit::snapshot($locked);
             [$data, $built] = $this->validated($request, $locked->abstractOfQuotation, $locked);
             if ($locked->status === DocStatus::Created) {
                 unset($data['jo_no']);
@@ -86,6 +87,7 @@ class JobOrderController extends Controller
             $locked->update($data);
             $locked->items()->delete();
             $locked->items()->createMany($this->itemRows($built['lines']));
+            \App\Support\DocumentAudit::record($locked, $before, $request->user());
         });
 
         return redirect()->route('job-orders.show', $jobOrder)->with('status', 'Job Order updated.');
@@ -105,9 +107,9 @@ class JobOrderController extends Controller
     }
 
     /** Only procurement writes JOs. BAC and Admin are read-only. */
-    private function authorizeWrite(Request $request): void
+    private function authorizeWrite(Request $request, bool $editing = false): void
     {
-        abort_unless($request->user()?->hasRole(Role::Procurement), 403);
+        abort_unless($request->user()?->hasRole(Role::Procurement) || ($editing && $request->user()?->hasRole(Role::Admin)), 403);
     }
 
     /** Drafts are private to procurement (and Admin). Everyone else sees a JO once it is Created. */

@@ -8,7 +8,7 @@
     @php
         $canWrite = auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin);
         $isCreatedPr = $pr->status === \App\Enums\DocStatus::Created;
-        $canEditPr = $canWrite && ! $pr->group_id && (! $pr->is_group || $pr->rfqs->isEmpty());
+        $canEditPr = $canWrite && ! $pr->group_id;
         $canCreateRfq = $canWrite && $isCreatedPr && ! $pr->group_id;
         $cov = $pr->coverage();
     @endphp
@@ -134,12 +134,6 @@
                         </div>
                     @endif
                 @endunless
-                @foreach (['Purchase Order', 'Job Order'] as $document)
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 py-5">
-                        <h4 class="font-semibold text-gray-900">{{ $document }}</h4>
-                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">Coming soon</span>
-                    </div>
-                @endforeach
             </section>
             @if ($pr->is_group)
                 <div class="bg-white shadow-sm sm:rounded-lg p-6">
@@ -171,6 +165,7 @@
                     <button class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Delete draft</button>
                 </form>
             @endif
+            <x-document-edit-logs :document="$pr" />
         </div>
     </div>
 </x-app-layout>

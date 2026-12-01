@@ -143,3 +143,5 @@
         <a href="{{ route('purchase-requests.show', $twg->rfq->purchase_request_id) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+
+<x-document-edit-logs :document="$po" />
