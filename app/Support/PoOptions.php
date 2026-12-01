@@ -14,7 +14,6 @@ final class PoOptions
         return [
             'DOLE Sorsogon Provincial Office, DOLE Bldg., City Hall Complex, Cabid-An, Sorsogon City',
             'DOLE Catanduanes Provincial Office, Llantino Bldg., Brgy. Concepcion, Virac, Catanduanes',
-            // The next two addresses were cut off in the spreadsheet screenshot. Please check them.
             'DOLE Camarines Sur Provincial Office, 2F DOLE Bldg., City Hall Compound, Concepcion, Pequeña, Naga City',
             'DOLE Camarines Norte Provincial Office, 2F Tanzo Bldg., National Diversion Rd. Junction, Brgy. Itomang, Talisay, Camarines Norte',
             'DOLE Masbate Provincial Office, 2F Sanchez Bldg. Crossing., Quezon St., Masbate City',

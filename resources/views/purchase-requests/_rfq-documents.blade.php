@@ -48,9 +48,9 @@
             <div class="pr-document-actions">
                 @if ($abstract)
                     <x-document-action :href="route('abstracts.print', $abstract)" preview :label="'Preview Abstract '.$abstract->abstract_no">Preview</x-document-action>
-                    @if ($canWrite && ! $abstract->purchaseOrder)
+                    @if ($canWrite && ! ($abstract->purchaseOrder || $abstract->jobOrder))
                         <x-document-action :href="route('abstracts.edit', $abstract)">{{ $abstract->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
-                    @else <span class="text-sm text-gray-500">{{ $canWrite ? 'Locked by Purchase Order' : 'Read-only' }}</span>@endif
+                    @else <span class="text-sm text-gray-500">{{ $canWrite ? 'Locked by Purchase/Job Order' : 'Read-only' }}</span>@endif
                 @elseif ($canWrite && $rfq->twgReport?->status === \App\Enums\DocStatus::Created)
                     <x-document-action :href="route('twg-reports.abstracts.create', $rfq->twgReport)">Create Abstract</x-document-action>
                 @endif
@@ -58,6 +58,7 @@
         </div>
         {{-- Purchase Order: written by procurement only. Everyone else sees it once it is Created. --}}
         @php($po = $abstract?->purchaseOrder)
+        @php($jo = $abstract?->jobOrder)
         @php($isProcurement = auth()->user()->hasRole(\App\Enums\Role::Procurement))
         @php($poVisible = $po && $po->isViewableBy(auth()->user()))
         @php($awarded = $abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation === 'award')
@@ -71,6 +72,7 @@
                 <p class="mt-1 text-sm text-gray-500">
                     @if ($poVisible)PO {{ $po->po_no }} &middot; {{ $po->supplier_name }} &middot; PhP {{ number_format($po->amount_due, 2) }}
                     @elseif ($po)Not available until procurement creates it.
+                    @elseif ($jo)Not used. This lot has a Job Order.
                     @elseif ($abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation !== 'award')No PO. The Abstract does not recommend an award.
                     @else Available after the Abstract is Created with an award.@endif
                 </p>
@@ -81,8 +83,36 @@
                     @if ($isProcurement)
                         <x-document-action :href="route('purchase-orders.edit', $po)">{{ $po->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                     @else <span class="text-sm text-gray-500">Read-only</span>@endif
-                @elseif ($isProcurement && $awarded && ! $po)
+                @elseif ($isProcurement && $awarded && ! $po && ! $jo)
                     <x-document-action :href="route('abstracts.purchase-orders.create', $abstract)">Create PO</x-document-action>
+                @endif
+            </div>
+        </div>
+        {{-- Job Order: for work or services. A lot gets a PO or a JO, not both. Procurement writes it. --}}
+        @php($joVisible = $jo && $jo->isViewableBy(auth()->user()))
+        <div class="flex flex-wrap items-center justify-between gap-4 py-3">
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-medium text-gray-900">Job Order</span>
+                    @if ($joVisible)<x-status-chip :status="$jo->status->value" />
+                    @else <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">{{ $jo ? 'In preparation' : 'Not started' }}</span>@endif
+                </div>
+                <p class="mt-1 text-sm text-gray-500">
+                    @if ($joVisible)JO {{ $jo->jo_no }} &middot; {{ $jo->supplier_name }} &middot; PhP {{ number_format($jo->grand_total, 2) }}
+                    @elseif ($jo)Not available until procurement creates it.
+                    @elseif ($po)Not used. This lot has a Purchase Order.
+                    @elseif ($abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation !== 'award')No JO. The Abstract does not recommend an award.
+                    @else Available after the Abstract is Created with an award.@endif
+                </p>
+            </div>
+            <div class="pr-document-actions">
+                @if ($joVisible)
+                    <x-document-action :href="route('job-orders.print', $jo)" preview :label="'Preview JO '.$jo->jo_no">Preview</x-document-action>
+                    @if ($isProcurement)
+                        <x-document-action :href="route('job-orders.edit', $jo)">{{ $jo->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
+                    @else <span class="text-sm text-gray-500">Read-only</span>@endif
+                @elseif ($isProcurement && $awarded && ! $po && ! $jo)
+                    <x-document-action :href="route('abstracts.job-orders.create', $abstract)">Create JO</x-document-action>
                 @endif
             </div>
         </div>
