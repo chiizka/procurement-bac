@@ -23,8 +23,9 @@ class PurchaseRequestSignatoriesTest extends TestCase
             'certified_funds_available_position' => 'Accountant',
             'approved_by' => 'Approver', 'approved_by_position' => 'Director',
         ];
-        $this->post(route('purchase-requests.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $saved = $this->post(route('purchase-requests.store'), $data)->assertSessionHasNoErrors();
         $pr = PurchaseRequest::where('pr_no', 'TEST-SIGN')->firstOrFail();
+        $saved->assertRedirect(route('purchase-requests.show', $pr).'#documents-heading');
         foreach (array_diff_key($data, ['action' => true]) as $field => $value) {
             $this->assertEquals($value, $field === 'pr_date' ? $pr->pr_date->format('Y-m-d') : $pr->$field);
         }
@@ -34,7 +35,8 @@ class PurchaseRequestSignatoriesTest extends TestCase
         foreach (['requested_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by', 'approved_by_position'] as $field) {
             $data[$field] = '';
         }
-        $this->put(route('purchase-requests.update', $pr), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->put(route('purchase-requests.update', $pr), $data)->assertSessionHasNoErrors()
+            ->assertRedirect(route('purchase-requests.show', $pr).'#documents-heading');
         $pr->refresh();
         $this->assertNull($pr->requested_by);
         $this->assertNull($pr->certified_funds_available);

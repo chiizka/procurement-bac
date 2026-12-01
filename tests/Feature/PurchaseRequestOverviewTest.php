@@ -39,7 +39,7 @@ class PurchaseRequestOverviewTest extends TestCase
         ]);
     }
 
-    public function test_overview_links_directly_to_documents_and_respects_rfq_lock(): void
+    public function test_overview_links_directly_to_documents_and_keeps_rfq_editable(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $pr = $this->pr();
@@ -47,12 +47,12 @@ class PurchaseRequestOverviewTest extends TestCase
         $twg = $this->twg($rfq);
         $this->get(route('purchase-requests.show', $pr))->assertOk()
             ->assertSee('Key details')->assertSee('Documents')->assertSee('PR details and items')
-            ->assertSee('Coming soon')->assertSee('Continue draft')->assertSee('Locked by TWG report')
+            ->assertDontSee('Coming soon')->assertSee('Continue draft')->assertDontSee('Locked by TWG report')
             ->assertSee(route('rfqs.print', $rfq), false)
             ->assertSee(route('twg-reports.print', $twg), false)
             ->assertSee(route('twg-reports.edit', $twg), false)
-            ->assertDontSee(route('rfqs.edit', $rfq), false);
-        $this->get(route('rfqs.edit', $rfq))->assertForbidden();
+            ->assertSee(route('rfqs.edit', $rfq), false);
+        $this->get(route('rfqs.edit', $rfq))->assertOk();
     }
 
     public function test_drafts_and_group_members_do_not_offer_ineligible_creation(): void
@@ -68,7 +68,7 @@ class PurchaseRequestOverviewTest extends TestCase
             ->assertDontSee(route('purchase-requests.rfqs.create', $member), false);
         $rfq = $this->rfq($group, 'GROUP-DRAFT', 'draft');
         $this->get(route('purchase-requests.show', $group))->assertOk()
-            ->assertSee('Locked by RFQs')->assertDontSee(route('purchase-requests.edit', $group), false)
+            ->assertDontSee('Locked by RFQs')->assertSee(route('purchase-requests.edit', $group), false)
             ->assertDontSee(route('rfqs.twg-reports.create', $rfq), false);
     }
 
@@ -84,7 +84,7 @@ class PurchaseRequestOverviewTest extends TestCase
         $deleted = $this->rfq($pr, 'DELETED');
         $this->twg($deleted, 'created');
         $deleted->delete();
-        $this->get(route('purchase-requests.index'))->assertOk()->assertSee('TWG 1/2');
+        $this->get(route('purchase-requests.index'))->assertOk()->assertDontSee('TWG 1/2');
         $this->get(route('purchase-requests.show', $pr))->assertOk()
             ->assertSee('LOT-A')->assertSee('LOT-B')->assertSee('Unstarted lot')->assertSee('Create RFQ')
             ->assertDontSee('DELETED');
@@ -101,6 +101,57 @@ class PurchaseRequestOverviewTest extends TestCase
             ->assertDontSee(route('twg-reports.edit', $twg), false)
             ->assertDontSee(route('purchase-requests.edit', $pr), false)
             ->assertDontSee(route('purchase-requests.rfqs.create', $pr), false);
+    }
+
+    public function test_index_shows_status_checks_per_lot_for_both_order_types_and_drafts(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
+        $pr = $this->pr(['is_group' => true]);
+        foreach (['PO', 'JO', 'DRAFT-PO', 'DRAFT-JO', 'DRAFT-ABSTRACT', 'DELETED'] as $number) {
+            $lot = $pr->items()->create(['sort_order' => $pr->items()->count() + 1, 'line_type' => 'lot_header', 'description' => 'Lot '.$number]);
+            $rfq = $this->rfq($pr, $number);
+            $rfq->items()->create(['sort_order' => 1, 'line_type' => 'lot_header', 'pr_item_id' => $lot->id, 'description' => $lot->description]);
+            $twg = $this->twg($rfq, 'created');
+            $abstract = $twg->abstractOfQuotation()->create([
+                'abstract_no' => 'ABS-'.$number, 'abstract_date' => '2026-11-24',
+                'project_name' => 'Supplies', 'procurement_mode' => 'SVP', 'abc' => 100,
+                'status' => $number === 'DRAFT-ABSTRACT' ? 'draft' : 'created',
+                'created_by' => $pr->created_by,
+            ]);
+            if ($number === 'DRAFT-ABSTRACT') {
+                continue;
+            }
+            $supplier = $twg->suppliers()->create(['sort_order' => 1, 'name' => 'Supplier']);
+            $attributes = [
+                'twg_supplier_id' => $supplier->id, 'supplier_name' => 'Supplier',
+                'status' => str_starts_with($number, 'DRAFT-') ? 'draft' : 'created',
+                'created_by' => $pr->created_by,
+            ];
+            if (str_ends_with($number, 'JO')) {
+                $abstract->jobOrder()->create($attributes + ['jo_no' => $number, 'jo_date' => '2026-11-24']);
+            } else {
+                $abstract->purchaseOrder()->create($attributes + [
+                    'po_no' => $number, 'po_date' => '2026-11-24', 'procurement_mode' => 'SVP',
+                ]);
+            }
+            if ($number === 'DELETED') {
+                $rfq->delete();
+            }
+        }
+        $response = $this->get(route('purchase-requests.index'))->assertOk()
+            ->assertDontSee('Abstract 4/5')->assertDontSee('PO/JO 2/5');
+        $html = new \DOMDocument();
+        @$html->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($html);
+        foreach (['PO', 'JO', 'DRAFT-PO', 'DRAFT-JO', 'DRAFT-ABSTRACT', 'DELETED'] as $number) {
+            $row = $xpath->query('//tr[td[normalize-space(.)="Lot '.$number.'"]]')->item(0);
+            $this->assertNotNull($row);
+            $expected = in_array($number, ['PO', 'JO']) ? 'Created' : ($number === 'DELETED' || $number === 'DRAFT-ABSTRACT' ? 'Not started' : 'In progress');
+            $this->assertSame(1, $xpath->query('.//span[@aria-label="PO/JO: '.$expected.'"]', $row)->length);
+        }
+        $this->pr();
+        $this->get(route('purchase-requests.index'))->assertOk()
+            ->assertSee('aria-label="Abstract: Not started"', false)->assertSee('aria-label="PO/JO: Not started"', false);
     }
 
     public function test_created_rfq_without_report_offers_twg_creation(): void

@@ -6,7 +6,7 @@
         <x-status-chip :status="$twg->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <a href="{{ route('twg-reports.show', $twg) }}" class="text-sm text-gray-600 hover:underline">Back to report</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($twg) }}" class="text-sm text-gray-600 hover:underline">Back to documents</a>
         <x-primary-button type="button" onclick="window.print()">Print / Save as PDF</x-primary-button>
       </div>
     </div>
@@ -62,6 +62,7 @@
     .twg-grid .twg-desc { white-space: pre-wrap; }
     .twg-grid .twg-center { text-align: center; }
     .twg-grid .twg-amount { text-align: right; font-variant-numeric: tabular-nums; }
+    .twg-grid .twg-brand { display: block; margin-top: 3pt; color: #60a5fa; font-size: 8pt; }
     .twg-grid .twg-noquote { text-align: center; font-style: italic; color: #1f4e9c; }
     .twg-grid .twg-label { text-align: right; font-weight: bold; }
     .twg-grid tfoot td { font-weight: bold; }
@@ -164,13 +165,16 @@
                     <td class="twg-desc">@if ($r === 0)<strong>{{ $lines[0] ?? '' }}</strong>@else{{ $lines[$r] }}@endif</td>
                     @forelse ($suppliers as $s)
                       @php($quote = $priceMaps[$s->id]->get($item->id))
-                      @if ($quote)
-                        <td class="twg-amount">{{ $r === 0 ? number_format(round((float) $item->quantity * (float) $quote->unit_price, 2), 2) : '' }}</td>
+                      @if ($quote && $r === 0)
+                        <td class="twg-amount" rowspan="{{ $span }}">
+                          {{ number_format(round((float) $item->quantity * (float) $quote->unit_price, 2), 2) }}
+                          @if (filled($quote->brand))<span class="twg-brand">{{ $quote->brand }}</span>@endif
+                        </td>
                       @elseif ($r === 0)
                         <td class="twg-noquote" rowspan="{{ $span }}">No Quotation</td>
                       @endif
                     @empty
-                      <td></td>
+                      @if ($r === 0)<td rowspan="{{ $span }}"></td>@endif
                     @endforelse
                   </tr>
                 @endfor

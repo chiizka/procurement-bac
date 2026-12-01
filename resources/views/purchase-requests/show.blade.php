@@ -8,11 +8,12 @@
     @php
         $canWrite = auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin);
         $isCreatedPr = $pr->status === \App\Enums\DocStatus::Created;
-        $canEditPr = $canWrite && ! $pr->group_id && (! $pr->is_group || $pr->rfqs->isEmpty());
+        $canEditPr = $canWrite && ! $pr->group_id;
         $canCreateRfq = $canWrite && $isCreatedPr && ! $pr->group_id;
         $cov = $pr->coverage();
     @endphp
     <style>
+        #documents-heading, [id^="rfq-"] { scroll-margin-top: 1rem; }
         .pr-document-actions { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: .75rem; width: 21rem; max-width: 100%; }
         .pr-document-actions > a[target] { width: 100%; }
         .pr-document-actions > a:not([target]) { justify-self: start; }
@@ -22,7 +23,7 @@
     </style>
     <div class="py-8">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            @if (session('status'))
+            @if (session('status') && ! session('document_anchor'))
                 <div role="status" class="rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
             @endif
             @if ($pr->group)
@@ -97,6 +98,9 @@
             </section>
             <section class="rounded-xl border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="documents-heading">
                 <h3 id="documents-heading" class="text-lg font-semibold text-gray-900">Documents</h3>
+                @if (session('status') && session('document_anchor') === 'documents-heading')
+                    <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+                @endif
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 py-5">
                     <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-gray-900">Purchase Request</h4><x-status-chip :status="$pr->status->value" /></div>
                     <div class="pr-document-actions">
@@ -134,12 +138,6 @@
                         </div>
                     @endif
                 @endunless
-                @foreach (['Purchase Order', 'Job Order'] as $document)
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 py-5">
-                        <h4 class="font-semibold text-gray-900">{{ $document }}</h4>
-                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">Coming soon</span>
-                    </div>
-                @endforeach
             </section>
             @if ($pr->is_group)
                 <div class="bg-white shadow-sm sm:rounded-lg p-6">
@@ -171,6 +169,7 @@
                     <button class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Delete draft</button>
                 </form>
             @endif
+            <x-document-edit-logs :document="$pr" />
         </div>
     </div>
 </x-app-layout>

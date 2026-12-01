@@ -100,6 +100,8 @@
     <div class="flex flex-wrap items-center gap-3">
         @unless ($locked)<button type="submit" name="action" value="draft" class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>@endunless
         <button type="submit" name="action" value="created" class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">{{ $locked ? 'Save changes' : 'Create Abstract' }}</button>
-        <a href="{{ route('purchase-requests.show', $twg->rfq->purchase_request_id) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($abstract ?? $twg) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+
+<x-document-edit-logs :document="$abstract" />

@@ -1,5 +1,8 @@
 <section class="border-t border-gray-200 py-5" aria-labelledby="rfq-{{ $rfq->id }}">
     <h5 id="rfq-{{ $rfq->id }}" class="font-semibold text-gray-900">{{ $rfq->lot_label ?: 'RFQ '.$rfq->rfq_no }}</h5>
+    @if (session('status') && session('document_anchor') === 'rfq-'.$rfq->id)
+        <div role="status" class="mt-3 rounded-md bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>
+    @endif
     <div class="mt-4 divide-y divide-gray-100 sm:pl-4">
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
             <div>
@@ -8,10 +11,10 @@
             </div>
             <div class="pr-document-actions">
                 <x-document-action :href="route('rfqs.print', $rfq)" preview :label="'Preview RFQ '.$rfq->rfq_no">Preview</x-document-action>
-                @if ($canWrite && ! $rfq->twgReport)
+                @if ($canWrite)
                     <x-document-action :href="route('rfqs.edit', $rfq)">{{ $rfq->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                 @else
-                    <span class="text-sm text-gray-500">{{ $canWrite ? 'Locked by TWG report' : 'Read-only' }}</span>
+                    <span class="text-sm text-gray-500">Read-only</span>
                 @endif
             </div>
         </div>
@@ -27,9 +30,9 @@
             <div class="pr-document-actions">
                 @if ($rfq->twgReport)
                     <x-document-action :href="route('twg-reports.print', $rfq->twgReport)" preview :label="'Preview TWG '.$rfq->twgReport->twg_no">Preview</x-document-action>
-                    @if ($canWrite && ! $rfq->twgReport->abstractOfQuotation)
+                    @if ($canWrite)
                         <x-document-action :href="route('twg-reports.edit', $rfq->twgReport)">{{ $rfq->twgReport->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
-                    @else <span class="text-sm text-gray-500">{{ $canWrite ? 'Locked by Abstract' : 'Read-only' }}</span>@endif
+                    @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($canWrite && $rfq->status === \App\Enums\DocStatus::Created)
                     <x-document-action :href="route('rfqs.twg-reports.create', $rfq)">Create TWG</x-document-action>
                 @endif
@@ -48,9 +51,9 @@
             <div class="pr-document-actions">
                 @if ($abstract)
                     <x-document-action :href="route('abstracts.print', $abstract)" preview :label="'Preview Abstract '.$abstract->abstract_no">Preview</x-document-action>
-                    @if ($canWrite && ! ($abstract->purchaseOrder || $abstract->jobOrder))
+                    @if ($canWrite)
                         <x-document-action :href="route('abstracts.edit', $abstract)">{{ $abstract->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
-                    @else <span class="text-sm text-gray-500">{{ $canWrite ? 'Locked by Purchase/Job Order' : 'Read-only' }}</span>@endif
+                    @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($canWrite && $rfq->twgReport?->status === \App\Enums\DocStatus::Created)
                     <x-document-action :href="route('twg-reports.abstracts.create', $rfq->twgReport)">Create Abstract</x-document-action>
                 @endif
@@ -60,6 +63,7 @@
         @php($po = $abstract?->purchaseOrder)
         @php($jo = $abstract?->jobOrder)
         @php($isProcurement = auth()->user()->hasRole(\App\Enums\Role::Procurement))
+        @php($canEditOrder = auth()->user()->hasRole(\App\Enums\Role::Procurement, \App\Enums\Role::Admin))
         @php($poVisible = $po && $po->isViewableBy(auth()->user()))
         @php($awarded = $abstract && $abstract->status === \App\Enums\DocStatus::Created && $abstract->recommendation === 'award')
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
@@ -80,7 +84,7 @@
             <div class="pr-document-actions">
                 @if ($poVisible)
                     <x-document-action :href="route('purchase-orders.print', $po)" preview :label="'Preview PO '.$po->po_no">Preview</x-document-action>
-                    @if ($isProcurement)
+                    @if ($canEditOrder)
                         <x-document-action :href="route('purchase-orders.edit', $po)">{{ $po->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                     @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($isProcurement && $awarded && ! $po && ! $jo)
@@ -108,7 +112,7 @@
             <div class="pr-document-actions">
                 @if ($joVisible)
                     <x-document-action :href="route('job-orders.print', $jo)" preview :label="'Preview JO '.$jo->jo_no">Preview</x-document-action>
-                    @if ($isProcurement)
+                    @if ($canEditOrder)
                         <x-document-action :href="route('job-orders.edit', $jo)">{{ $jo->status === \App\Enums\DocStatus::Draft ? 'Continue draft' : 'Edit' }}</x-document-action>
                     @else <span class="text-sm text-gray-500">Read-only</span>@endif
                 @elseif ($isProcurement && $awarded && ! $po && ! $jo)

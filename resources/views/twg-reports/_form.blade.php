@@ -19,14 +19,18 @@
 
     $suppliers = old('suppliers') !== null
         ? collect(old('suppliers'))->map(fn ($s) => [
+            'id' => $s['id'] ?? null,
             'name' => $s['name'] ?? '',
             'remarks' => $s['remarks'] ?? '',
             'quotes' => $pairs($s['quotes'] ?? []),
+            'brands' => $pairs($s['brands'] ?? []),
         ])->values()->all()
         : ($twg ? $twg->suppliers->map(fn ($s) => [
+            'id' => $s->id,
             'name' => $s->name,
             'remarks' => $s->remarks,
             'quotes' => $s->quotes->map(fn ($q) => [$q->rfq_item_id, $q->unit_price])->values()->all(),
+            'brands' => $s->quotes->map(fn ($q) => [$q->rfq_item_id, $q->brand])->values()->all(),
         ])->values()->all() : []);
 
     $findings = old('findings', $twg?->findings ?: [['scope' => 'For all the items', 'supplier' => '', 'text' => '']]);
@@ -129,6 +133,7 @@
                         <th class="px-2 py-2 text-right whitespace-nowrap">ABC unit cost</th>
                         <template x-for="(s, si) in suppliers" :key="si">
                             <th class="px-2 py-2 min-w-[11rem] align-top">
+                                <input type="hidden" :name="`suppliers[${si}][id]`" :value="s.id">
                                 <input type="text" :name="`suppliers[${si}][name]`" x-model="s.name"
                                        placeholder="Supplier name" class="{{ $input }} !mt-0 normal-case">
                                 <button type="button" @click="removeSupplier(si)" class="mt-1 text-xs font-normal normal-case text-red-600 hover:underline">Remove</button>
@@ -158,6 +163,10 @@
                                             <input type="number" step="0.01" min="0" placeholder="unit price"
                                                    :name="`suppliers[${si}][quotes][${it.id}]`" x-model="s.prices[it.id]"
                                                    class="{{ $input }} !mt-0 text-right">
+                                            <label class="mt-2 block text-xs text-gray-600" :for="`brand-${si}-${it.id}`">Brand</label>
+                                            <input type="text" maxlength="255" placeholder="Brand (optional)"
+                                                   :id="`brand-${si}-${it.id}`" :name="`suppliers[${si}][brands][${it.id}]`" x-model="s.brands[it.id]"
+                                                   class="{{ $input }}">
                                             <div class="mt-1 text-right text-xs text-gray-500"
                                                  x-text="lineTotal(s, it) === null ? 'No Quotation' : 'Total ' + fmt(lineTotal(s, it))"></div>
                                         </div>
@@ -259,9 +268,11 @@
             <button type="submit" name="action" value="created"
                     class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Create TWG Report</button>
         @endif
-        <a href="{{ $twg ? route('twg-reports.show', $twg) : route('rfqs.show', $rfq) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
+        <a href="{{ \App\Support\DocumentNavigation::url($twg ?? $rfq) }}" class="text-sm text-gray-600 hover:underline">Cancel</a>
     </div>
 </form>
+
+<x-document-edit-logs :document="$twg" />
 
 <script>
     function twgEditor(items, suppliers, findings, signatories, abc) {
@@ -270,11 +281,11 @@
         return {
             items,
             abc,
-            suppliers: suppliers.map(s => ({ name: s.name ?? '', remarks: s.remarks ?? '', prices: toPrices(s.quotes) })),
+            suppliers: suppliers.map(s => ({ id: s.id ?? '', name: s.name ?? '', remarks: s.remarks ?? '', prices: toPrices(s.quotes), brands: toPrices(s.brands) })),
             findings: findings.map(f => ({ scope: f.scope ?? '', supplier: f.supplier ?? '', text: f.text ?? '' })),
             signatories: signatories.map(s => ({ group: s.group ?? 'evaluated', name: s.name ?? '', position: s.position ?? '' })),
 
-            addSupplier() { this.suppliers.push({ name: '', remarks: '', prices: {} }); },
+            addSupplier() { this.suppliers.push({ id: '', name: '', remarks: '', prices: {}, brands: {} }); },
             removeSupplier(i) { this.suppliers.splice(i, 1); },
 
             trim(v) { const n = parseFloat(v); return isNaN(n) ? '' : String(+n.toFixed(2)); },
