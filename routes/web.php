@@ -8,6 +8,7 @@ use App\Http\Controllers\GroupPurchaseRequestController;
 use App\Http\Controllers\TwgReportController;
 use App\Http\Controllers\AbstractOfQuotationController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\JobOrderController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -35,6 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/twg-reports/{twgReport}/print', [TwgReportController::class, 'printPreview'])->name('twg-reports.print');
     Route::resource('abstracts.purchase-orders', PurchaseOrderController::class)->shallow()->except(['index']);
     Route::get('/purchase-orders/{purchaseOrder}/print', [PurchaseOrderController::class, 'printPreview'])->name('purchase-orders.print');
+    Route::resource('abstracts.job-orders', JobOrderController::class)->shallow()->except(['index']);
+    Route::get('/job-orders/{jobOrder}/print', [JobOrderController::class, 'printPreview'])->name('job-orders.print');
 });
 
 require __DIR__.'/auth.php';

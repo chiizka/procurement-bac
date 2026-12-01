@@ -48,4 +48,15 @@ class AbstractOfQuotation extends Model
     {
         return $this->hasOne(PurchaseOrder::class, 'abstract_id');
     }
+
+    public function jobOrder(): HasOne
+    {
+        return $this->hasOne(JobOrder::class, 'abstract_id');
+    }
+
+    /** True once the lot has a PO or a JO. The Abstract is locked from then on. */
+    public function hasOrder(): bool
+    {
+        return $this->purchaseOrder()->exists() || $this->jobOrder()->exists();
+    }
 }
