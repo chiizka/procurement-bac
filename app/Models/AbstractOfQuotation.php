@@ -6,9 +6,16 @@ use App\Enums\DocStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\Concerns\LogsActivity;
 
 class AbstractOfQuotation extends Model
 {
+    use LogsActivity;   // add LogsActivity to the existing use line
+
+    public function logLabel(): string
+    {
+        return 'Abstract '.$this->abstract_no;
+    }
     protected $table = 'abstracts';
 
     protected $fillable = [
@@ -24,7 +31,7 @@ class AbstractOfQuotation extends Model
         return [
             'abstract_date' => 'date', 'bid_deadline_at' => 'datetime',
             'abc' => 'decimal:2', 'award_amount' => 'decimal:2',
-            'evaluations' => 'array', 'signatories' => 'array', 'status' => DocStatus::class,
+            ' evaluations' => 'array', 'signatories' => 'array', 'status' => DocStatus::class,
         ];
     }
 

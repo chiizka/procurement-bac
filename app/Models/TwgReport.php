@@ -6,9 +6,17 @@ use App\Enums\DocStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\LogsActivity;
 
-class TwgReport extends Model
+class TwgReport extends Model  
 {
+    use LogsActivity;   // add LogsActivity to the existing use line
+
+    public function logLabel(): string
+    {
+        return 'TWG '.$this->twg_no;
+    }
+
     protected $fillable = [
         'rfq_id', 'twg_no', 'twg_date', 'project_name', 'abc', 'procurement_mode',
         'philgeps_ref', 'philgeps_posted', 'criteria', 'findings', 'signatories',

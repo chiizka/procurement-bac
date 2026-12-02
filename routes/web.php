@@ -10,6 +10,7 @@ use App\Http\Controllers\TwgReportController;
 use App\Http\Controllers\AbstractOfQuotationController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\JobOrderController;
+use App\Http\Controllers\ActivityLogController;
 
 Route::redirect('/', '/login');
 
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/purchase-orders/{purchaseOrder}/print', [PurchaseOrderController::class, 'printPreview'])->name('purchase-orders.print');
     Route::resource('abstracts.job-orders', JobOrderController::class)->shallow()->except(['index']);
     Route::get('/job-orders/{jobOrder}/print', [JobOrderController::class, 'printPreview'])->name('job-orders.print');
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 });
 
 require __DIR__.'/auth.php';

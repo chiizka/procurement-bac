@@ -9,11 +9,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\RfqItem;
 use App\Enums\LineType;
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Support\Collection;
+
 
 class PurchaseRequest extends Model
 {
-    use SoftDeletes;
+     use SoftDeletes, LogsActivity;  
+
+    public function logLabel(): string
+    {
+        return 'PR '.$this->pr_no;
+    }
 
     protected function fundCluster(): \Illuminate\Database\Eloquent\Casts\Attribute
     {

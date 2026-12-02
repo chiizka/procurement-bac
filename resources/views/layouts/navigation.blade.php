@@ -19,6 +19,11 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
                     <x-nav-link :href="route('purchase-requests.index')" :active="request()->routeIs('purchase-requests.*', 'rfqs.*', 'twg-reports.*', 'abstracts.*', 'purchase-orders.*', 'job-orders.*', 'group-purchase-requests.*')">Purchase requests</x-nav-link>
+                    @if (auth()->user()->hasRole(\App\Enums\Role::Admin))
+                        <x-nav-link :href="route('activity-logs.index')" :active="request()->routeIs('activity-logs.*')">
+                            Activity Log
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 

@@ -6,12 +6,18 @@ use App\Enums\DocStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Rfq extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, LogsActivity;
+
+    public function logLabel(): string
+    {
+        return 'RFQ '.$this->rfq_no;
+    }
 
     protected $fillable = [
         'purchase_request_id', 'rfq_no', 'lot_label', 'rfq_date', 'deadline_at',
