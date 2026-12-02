@@ -29,16 +29,16 @@
     .jo-fill td { height: 22mm; }
     .jo-subtotal { border-top: 1pt solid #111; }
     .jo-note { border: 1pt solid #111; border-top: 0; padding: 2pt 3pt; font-style: italic; }
-    .jo-sign { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14pt; break-inside: avoid; }
+.jo-sign { display: grid; grid-template-columns: 1fr 38mm; margin-top: 14pt; break-inside: avoid; }
     .jo-sign .jo-start { align-self: end; width: 38mm; border-top: .8pt solid #111; font-style: italic; padding-top: 1pt; }
-    .jo-sign .jo-supplier { text-align: center; }
+    .jo-sign .jo-supplier { text-align: center; justify-self: end; width: max-content; max-width: 110mm; margin-right: 3mm; }
     .jo-sign .jo-supplier strong { display: block; text-transform: uppercase; }
-    .jo-lower { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8pt; break-inside: avoid; }
+.jo-lower { display: grid; grid-template-columns: 1fr 38mm; margin-top: 8pt; break-inside: avoid; }
     .jo-funds p { margin: 0; }
-    .jo-acct { text-align: center; margin: 0 0 0 28mm; position: absolute; }
+    .jo-acct { text-align: center; position: absolute; left: 45mm; width: 80mm; margin: 0; }
     .jo-funds { position: relative; }
     .jo-acct strong { display: block; text-transform: uppercase; min-height: 10pt; }
-    .jo-approve { text-align: center; padding-top: 28pt; }
+    .jo-approve { text-align: center; padding-top: 66pt; }
     .jo-approve .jo-by { text-align: left; margin-left: 4mm; }
     .jo-approve strong { display: block; margin-top: 16pt; text-decoration: underline; text-transform: uppercase; min-height: 10pt; }
     @page { size: A4 portrait; margin: 10mm; }
