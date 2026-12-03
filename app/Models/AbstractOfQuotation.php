@@ -66,4 +66,9 @@ class AbstractOfQuotation extends Model
     {
         return $this->purchaseOrder()->exists() || $this->jobOrder()->exists();
     }
+    public function logPurchaseRequestId(): ?int
+    {
+        return TwgReport::find($this->twg_report_id)
+            ?->rfq()->withTrashed()->value('purchase_request_id');
+    }
 }

@@ -127,4 +127,9 @@ class PurchaseRequest extends Model
 
         return $lots;
     }
+
+    public function logPurchaseRequestId(): ?int
+    {
+        return $this->id;
+    }
 }

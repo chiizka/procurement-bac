@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('abstracts.job-orders', JobOrderController::class)->shallow()->except(['index']);
     Route::get('/job-orders/{jobOrder}/print', [JobOrderController::class, 'printPreview'])->name('job-orders.print');
     Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    Route::get('/purchase-requests/{purchaseRequest}/logs', [ActivityLogController::class, 'forPurchaseRequest'])
+    ->name('purchase-requests.logs');
 });
 
 require __DIR__.'/auth.php';

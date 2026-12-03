@@ -81,6 +81,7 @@
                                     <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">Documents</a>
                                     @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
                                         <a href="{{ route('purchase-requests.edit', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Edit</a>
+                                        <a href="{{ route('purchase-requests.logs', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Logs</a>
                                     @endif
                                 </td>
                             </tr>

@@ -28,15 +28,25 @@ trait LogsActivity
 
     protected function writeLog(string $action, ?array $changes = null): void
     {
-        ActivityLog::create([
-            'user_id' => Auth::id(),
-            'action' => $action,
-            'subject_type' => static::class,
-            'subject_id' => $this->getKey(),
-            'subject_label' => $this->logLabel(),
-            'changes' => $changes,
-            'ip_address' => request()?->ip(),
-        ]);
+        try {
+            ActivityLog::create([
+                'user_id' => Auth::id(),
+                'action' => $action,
+                'subject_type' => static::class,
+                'subject_id' => $this->getKey(),
+                'subject_label' => $this->logLabel(),
+                'purchase_request_id' => $this->logPurchaseRequestId(),
+                'changes' => $changes,
+                'ip_address' => request()?->ip(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function logPurchaseRequestId(): ?int
+    {
+        return null;
     }
 
     abstract public function logLabel(): string;

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\LogsActivity; 
 
 class PurchaseOrder extends Model
 {
@@ -101,5 +102,15 @@ class PurchaseOrder extends Model
         }
 
         return ['lines' => $lines, 'total' => round($total, 2)];
+    }
+
+    public function logLabel(): string
+    {
+        return 'PO '.$this->po_no;          // JobOrder: 'JO '.$this->jo_no  (use your real column names)
+    }
+
+    public function logPurchaseRequestId(): ?int
+    {
+        return AbstractOfQuotation::find($this->abstract_id)?->logPurchaseRequestId();
     }
 }

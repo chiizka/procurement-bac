@@ -82,4 +82,9 @@ class TwgReport extends Model
             fn ($s) => ($s['group'] ?? null) === $group
         ));
     }
+    
+    public function logPurchaseRequestId(): ?int
+    {
+        return $this->rfq()->withTrashed()->value('purchase_request_id');
+    }
 }

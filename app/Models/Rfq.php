@@ -54,4 +54,9 @@ class Rfq extends Model
     {
         return $this->hasOne(TwgReport::class);
     }
+
+    public function logPurchaseRequestId(): ?int
+    {
+        return $this->purchase_request_id;
+    }
 }

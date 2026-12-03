@@ -60,4 +60,14 @@ class JobOrder extends Model
 
         return $this->status === DocStatus::Created || $user->hasRole(Role::Procurement, Role::Admin);
     }
+
+    public function logLabel(): string
+    {
+        return 'JO '.$this->jo_no;     // JobOrder: 'JO '.$this->jo_no  (use your real column names)
+    }
+
+    public function logPurchaseRequestId(): ?int
+    {
+        return AbstractOfQuotation::find($this->abstract_id)?->logPurchaseRequestId();
+    }
 }
