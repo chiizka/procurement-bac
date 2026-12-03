@@ -240,8 +240,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$rfq" />
-
 <script>
     function rfqEditor(source, initial) {
         let counter = 0;

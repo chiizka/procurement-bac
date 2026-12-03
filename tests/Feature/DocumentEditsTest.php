@@ -38,7 +38,7 @@ class DocumentEditsTest extends TestCase
         [$pr, $rfq] = $this->setupDocuments();
         $this->assertSame('101', $pr->fund_cluster);
         $this->assertDatabaseHas('purchase_requests', ['id' => $pr->id, 'fund_cluster' => '101']);
-        $this->get(route('purchase-requests.edit', $pr))->assertOk();
+        $this->get(route('purchase-requests.edit', $pr))->assertOk()->assertDontSee('Edit history');
         $rfq->delete();
         $this->get(route('purchase-requests.edit', $pr))->assertOk()->assertDontSee('name="fund_cluster"', false);
         $this->get(route('group-purchase-requests.create'))->assertOk()->assertDontSee('name="fund_cluster"', false);
@@ -56,13 +56,13 @@ class DocumentEditsTest extends TestCase
         $this->put(route('rfqs.update', $rfq), $payload)->assertSessionHasNoErrors()
             ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id)
             ->assertSessionHas('document_anchor', 'rfq-'.$rfq->id);
-        $this->get(route('purchase-requests.show', $pr))->assertOk()->assertSee('RFQ updated.');
+        $this->get(route('purchase-requests.show', $pr))->assertOk()->assertSee('RFQ updated.')->assertDontSee('Edit history');
         $log = DocumentEditLog::sole();
         $this->assertSame(auth()->user()->name, $log->editor_name);
         $this->assertSame(['before' => 'Supplies', 'after' => 'Updated supplies'], $log->changes['purpose']);
         $this->assertArrayHasKey('items.0.description', $log->changes);
         $this->get(route('rfqs.show', $rfq))->assertOk()->assertSee('Edit history')->assertSee('Updated supplies');
-        $this->get(route('rfqs.edit', $rfq))->assertOk()->assertSee('Edit history')->assertSee($log->editor_name);
+        $this->get(route('rfqs.edit', $rfq))->assertOk()->assertDontSee('Edit history');
         $this->put(route('rfqs.update', $rfq), $payload)->assertSessionHasNoErrors();
         $this->assertSame(1, DocumentEditLog::count());
         $rfq->twgReport()->create([
@@ -86,7 +86,7 @@ class DocumentEditsTest extends TestCase
             ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id);
         $twg = $rfq->twgReport()->firstOrFail();
         $this->assertDatabaseHas('twg_quotes', ['rfq_item_id' => $item->id, 'brand' => 'Stanley', 'unit_price' => 75]);
-        $this->get(route('twg-reports.edit', $twg))->assertOk()->assertSee('Brand (optional)')->assertSee('Stanley');
+        $this->get(route('twg-reports.edit', $twg))->assertOk()->assertSee('Brand (optional)')->assertSee('Stanley')->assertDontSee('Edit history');
         $response = $this->get(route('twg-reports.print', $twg))->assertOk()->assertSee('Stanley')->assertSee('150.00');
         $html = new \DOMDocument();
         @$html->loadHTML($response->getContent());
@@ -126,7 +126,7 @@ class DocumentEditsTest extends TestCase
                 'twg_supplier_id' => $supplier->id, 'supplier_name' => 'Supplier', 'status' => 'created',
                 'created_by' => $procurement->id,
             ] + ($prefix === 'po' ? ['procurement_mode' => 'SVP'] : []));
-            $this->get(route('abstracts.edit', $abstract))->assertOk();
+            $this->get(route('abstracts.edit', $abstract))->assertOk()->assertDontSee('Edit history');
             $this->put(route('abstracts.update', $abstract), [])->assertSessionHasErrors('abstract_date');
             $this->get(route('abstracts.show', $abstract))->assertOk()->assertSee(route('abstracts.edit', $abstract), false);
             $payload = [
@@ -137,7 +137,7 @@ class DocumentEditsTest extends TestCase
                 'procurement_mode' => 'SVP', 'delivery_term' => \App\Support\PoOptions::deliveryTerms()[0],
                 'date_of_delivery' => '7 days', 'payment_term' => \App\Support\PoOptions::paymentTerms()[0],
             ] : ['delivery_period' => '7 days']);
-            $this->get(route($route.'.edit', $order))->assertOk()->assertSee('Edit history');
+            $this->get(route($route.'.edit', $order))->assertOk()->assertDontSee('Edit history');
             $this->put(route($route.'.update', $order), $payload)->assertSessionHasNoErrors()
                 ->assertRedirect(route('purchase-requests.show', $pr).'#rfq-'.$rfq->id);
             $log = DocumentEditLog::latest('id')->firstOrFail();

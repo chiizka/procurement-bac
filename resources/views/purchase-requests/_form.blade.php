@@ -149,8 +149,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$pr" />
-
 <script>
     function itemsEditor(initial) {
         let counter = 0;

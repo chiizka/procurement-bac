@@ -144,5 +144,3 @@
     </div>
 </form>
 <x-discard-dialog />
-
-<x-document-edit-logs :document="$po" />

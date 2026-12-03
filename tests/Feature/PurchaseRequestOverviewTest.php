@@ -65,6 +65,50 @@ class PurchaseRequestOverviewTest extends TestCase
             ->assertOk()->assertSee('href="'.route('purchase-requests.show', $group).'#lot-'.$unstarted->id.'"', false);
     }
 
+    public function test_dashboard_summarizes_the_selected_singapore_month_and_keeps_the_full_worklist(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-03 08:00:00', 'Asia/Singapore'));
+        $this->actingAs(User::factory()->create(['role' => Role::Bac]));
+
+        $november = $this->pr(['pr_no' => 'NOVEMBER-PR', 'total_amount' => 125]);
+        $november->forceFill(['created_at' => '2026-11-30 15:59:59'])->save();
+        $this->rfq($november, 'DECEMBER-RFQ')->forceFill(['created_at' => '2026-11-30 16:00:00'])->save();
+        $old = $this->pr(['pr_no' => 'OLDER-PR', 'total_amount' => 50]);
+        $old->forceFill(['created_at' => '2026-11-15 00:00:00'])->save();
+        $december = $this->pr(['pr_no' => 'DECEMBER-PR', 'total_amount' => 625]);
+        $december->forceFill(['created_at' => '2026-11-30 16:00:00'])->save();
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('totalPrs', 1)
+            ->assertViewHas('queueSize', 2)
+            ->assertViewHas('worklistSize', 3)
+            ->assertSee('December 2026 summary')->assertSee('₱625.00')
+            ->assertSee('Previous document added Dec 1, 2026')->assertSee('OLDER-PR');
+
+        $this->get(route('dashboard', ['month' => '2026-11', 'stage' => 'TWG']))->assertOk()
+            ->assertViewHas('totalPrs', 2)
+            ->assertViewHas('queueSize', 1)
+            ->assertViewHas('worklistSize', 1)
+            ->assertSee('November 2026 summary')->assertSee('₱175.00')
+            ->assertSee(route('dashboard', ['month' => '2026-11']).'#worklist', false);
+
+        $this->get(route('dashboard', ['month' => '2026-01']))->assertOk()
+            ->assertViewHas('totalPrs', 0)->assertViewHas('queueSize', 0)
+            ->assertSee('₱0.00')->assertSee('OLDER-PR');
+
+        $this->get(route('dashboard', ['month' => 'all', 'stage' => 'TWG']))->assertOk()
+            ->assertViewHas('totalPrs', 3)
+            ->assertViewHas('queueSize', 3)
+            ->assertViewHas('worklistSize', 1)
+            ->assertSee('All-time summary')->assertSee('₱800.00')
+            ->assertSee(route('dashboard', ['month' => 'all']).'#worklist', false);
+
+        foreach (['2026-13', '2027-01', ['2026-11']] as $invalidMonth) {
+            $this->get(route('dashboard', ['month' => $invalidMonth]))->assertOk()
+                ->assertSee('December 2026 summary');
+        }
+    }
+
     public function test_overview_links_directly_to_documents_and_keeps_rfq_editable(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));

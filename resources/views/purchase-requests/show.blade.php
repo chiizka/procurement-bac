@@ -180,7 +180,6 @@
                     <button class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Delete draft</button>
                 </form>
             @endif
-            <x-document-edit-logs :document="$pr" />
         </div>
     </div>
 </x-app-layout>

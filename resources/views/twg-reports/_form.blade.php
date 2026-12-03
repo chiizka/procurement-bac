@@ -273,8 +273,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$twg" />
-
 <script>
     function twgEditor(items, suppliers, findings, signatories, abc) {
         const toPrices = (pairs) => Object.fromEntries((pairs || []).map(([id, v]) => [String(id), v ?? '']));
