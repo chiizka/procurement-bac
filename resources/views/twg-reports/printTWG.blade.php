@@ -43,8 +43,8 @@
     .twg-letterhead div:nth-child(1), .twg-letterhead div:nth-child(4) { font-style: italic; }
     .twg-letterhead div:last-child { color: #0563c1; text-decoration: underline; }
     .twg-masthead img { position: absolute; object-fit: contain; }
-    .twg-dole-logo { left: 18%; top: 1mm; width: 20mm; height: 18mm; }
-    .twg-bagong-logo { left: 71%; top: 0; width: 14mm; height: 14mm; }
+    .twg-dole-logo { left: 17%; top: 1mm; width: 20mm; height: 18mm; }
+    .twg-bagong-logo { left: 75%; top: 0; width: 14mm; height: 14mm; }
     .twg-bureau-logo { right: 7%; top: 1mm; width: 20mm; height: 12mm; }
 
     .twg-paper h1 { margin: 18pt 0 12pt; text-align: center; font-size: 9pt; font-weight: bold; }
@@ -63,7 +63,7 @@
     .twg-grid .twg-center { text-align: center; }
     .twg-grid .twg-amount { text-align: right; font-variant-numeric: tabular-nums; }
     .twg-grid .twg-brand { display: block; margin-top: 3pt; color: #60a5fa; font-size: 8pt; }
-    .twg-grid .twg-noquote { text-align: center; font-style: italic; color: #1f4e9c; }
+    .twg-grid .twg-noquote { text-align: center; font-style: italic; color: #60a5fa; }
     .twg-grid .twg-label { text-align: right; font-weight: bold; }
     .twg-grid tfoot td { font-weight: bold; }
 
