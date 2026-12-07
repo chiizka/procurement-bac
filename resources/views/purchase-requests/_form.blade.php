@@ -102,18 +102,22 @@
                 </thead>
                 <tbody>
                     <template x-for="(row, i) in rows" :key="row.key">
-                        <tr class="align-top border-t">
+                        <tr class="align-top border-t" :class="row.line_type === 'lot_header' ? 'bg-gray-50' : ''">
                             <td class="px-2 py-2">
                                 <input type="hidden" :name="`items[${i}][id]`" :value="row.id">
                                 <select :name="`items[${i}][line_type]`" x-model="row.line_type" class="{{ $input }}">
                                     <option value="item">Item</option>
-                                    @if ($pr?->is_group)<option value="lot_header">Lot header</option>@endif
+                                    <option value="lot_header">Lot header</option>
                                     <option value="note">Note</option>
                                 </select>
+                            <td class="px-2 py-2"><input type="text" :name="`items[${i}][stock_no]`" x-model="row.stock_no" x-show="row.line_type === 'item'" :disabled="row.line_type !== 'item'" class="{{ $input }}"></td>
+                            <td class="px-2 py-2"><input type="text" :name="`items[${i}][unit]`" x-model="row.unit" x-show="row.line_type === 'item'" :disabled="row.line_type !== 'item'" class="{{ $input }}"></td>
+                            <td class="px-2 py-2">
+                                <textarea rows="2" :name="`items[${i}][description]`" x-model="row.description"
+                                        :placeholder="row.line_type === 'lot_header' ? 'Lot 1 - Token' : ''"
+                                        :class="row.line_type === 'lot_header' ? 'font-semibold' : ''"
+                                        class="{{ $input }}"></textarea>
                             </td>
-                            <td class="px-2 py-2"><input type="text" :name="`items[${i}][stock_no]`" x-model="row.stock_no" class="{{ $input }}"></td>
-                            <td class="px-2 py-2"><input type="text" :name="`items[${i}][unit]`" x-model="row.unit" class="{{ $input }}"></td>
-                            <td class="px-2 py-2"><textarea rows="2" :name="`items[${i}][description]`" x-model="row.description" class="{{ $input }}"></textarea></td>
                             <td class="px-2 py-2"><input type="number" step="0.01" min="0" :name="`items[${i}][quantity]`" x-model="row.quantity" x-show="row.line_type === 'item'" class="{{ $input }}"></td>
                             <td class="px-2 py-2"><input type="number" step="0.01" min="0" :name="`items[${i}][unit_cost]`" x-model="row.unit_cost" x-show="row.line_type === 'item'" class="{{ $input }}"></td>
                             <td class="px-2 py-2 text-right" x-text="fmt(amount(row))"></td>
@@ -130,7 +134,11 @@
                 </tfoot>
             </table>
         </div>
-        <button type="button" @click="add('item')" class="mt-3 rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Add item</button>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <button type="button" @click="add('item')" class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Add item</button>
+            <button type="button" @click="addLot()" class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Add lot</button>
+            <button type="button" @click="add('note')" class="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50">Add note</button>
+        </div>
     </div>
 
     <div class="flex items-center gap-3">
@@ -168,6 +176,10 @@
         return {
             rows: (initial && initial.length ? initial : [{}]).map(make),
             add(type = 'item') { this.rows.push(make({ line_type: type })); },
+            addLot() {
+                this.rows.push(make({ line_type: 'lot_header' }));
+                this.rows.push(make({ line_type: 'item' })); // first item under the new lot
+            },
             remove(i) { this.rows.splice(i, 1); },
             amount(row) {
                 if (row.line_type !== 'item') return null;
