@@ -21,6 +21,10 @@ class PurchaseRequestPolicy
 
     public function update(User $user, PurchaseRequest $pr): bool
     {
+        if ($pr->group_id !== null) {
+            return false;
+        }
+
         if ($user->hasRole(Role::Bac, Role::Admin)) {
             return true;
         }

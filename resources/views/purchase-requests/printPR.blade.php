@@ -2,7 +2,7 @@
   <x-slot name="header">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <h2 class="font-semibold text-xl text-gray-800">PR {{ $pr->heading() }}</h2>
+        <h2 class="font-semibold text-xl text-gray-800">PR {{ auth()->user()->isEndUser() ? $pr->label() : ($pr->pr_no ?: $pr->label()) }}</h2>
         <x-status-chip :status="$pr->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">

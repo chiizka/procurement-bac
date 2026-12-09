@@ -16,7 +16,7 @@ class PurchaseRequestSignatoriesTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $data = [
-            'action' => 'draft', 'pr_no' => 'TEST-SIGN', 'pr_date' => '2026-11-23',
+            'action' => 'draft', 'title' => 'Test signatories', 'pr_date' => '2026-11-23',
             'entity_name' => 'DOLE RO5', 'office_section' => 'BAC', 'purpose' => 'Supplies',
             'end_user' => 'End User', 'requested_by' => 'Requester',
             'requested_by_position' => 'Officer', 'certified_funds_available' => 'Certifier',
@@ -24,7 +24,7 @@ class PurchaseRequestSignatoriesTest extends TestCase
             'approved_by' => 'Approver', 'approved_by_position' => 'Director',
         ];
         $saved = $this->post(route('purchase-requests.store'), $data)->assertSessionHasNoErrors();
-        $pr = PurchaseRequest::where('pr_no', 'TEST-SIGN')->firstOrFail();
+        $pr = PurchaseRequest::where('title', $data['title'])->firstOrFail();
         $saved->assertRedirect(route('purchase-requests.show', $pr).'#documents-heading');
         foreach (array_diff_key($data, ['action' => true]) as $field => $value) {
             $this->assertEquals($value, $field === 'pr_date' ? $pr->pr_date->format('Y-m-d') : $pr->$field);
@@ -49,7 +49,7 @@ class PurchaseRequestSignatoriesTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $data = [
-            'action' => 'draft', 'pr_no' => 'TEST-SIGN-TIME', 'pr_date' => '2026-11-23',
+            'action' => 'draft', 'title' => 'Test signing times', 'pr_date' => '2026-11-23',
             'entity_name' => 'DOLE RO5', 'office_section' => 'BAC', 'purpose' => 'Supplies',
             'requested_by_signed_at' => '2026-11-23T08:05',
             'certified_funds_available_signed_at' => '2026-11-23T10:20',
@@ -57,7 +57,7 @@ class PurchaseRequestSignatoriesTest extends TestCase
         ];
 
         $this->post(route('purchase-requests.store'), $data)->assertSessionHasNoErrors();
-        $pr = PurchaseRequest::where('pr_no', $data['pr_no'])->firstOrFail();
+        $pr = PurchaseRequest::where('title', $data['title'])->firstOrFail();
         $edit = $this->get(route('purchase-requests.edit', $pr))->assertOk();
         foreach (PurchaseRequest::SIGNATORY_ROLES as $role => $label) {
             $field = $role.'_signed_at';

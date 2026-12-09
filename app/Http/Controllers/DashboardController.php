@@ -12,6 +12,10 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request)
     {
+        if ($request->user()->isEndUser()) {
+            return redirect()->route('purchase-requests.index');
+        }
+
         $originals = PurchaseRequest::query()->where('is_group', false);
         $month = now()->startOfMonth();
         $months = collect(range(5, 0))->map(function ($offset) use ($month, $originals) {

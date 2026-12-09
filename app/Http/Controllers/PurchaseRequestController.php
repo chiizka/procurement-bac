@@ -6,11 +6,10 @@ use App\Enums\DocStatus;
 use App\Enums\LineType;
 use App\Http\Requests\StorePurchaseRequestRequest;
 use App\Models\PurchaseRequest;
-use App\Support\DocumentNavigation;
-use App\Support\PurchaseRequestActivity;
 use App\Support\DocumentAudit;
 use App\Support\DocumentItems;
 use App\Support\DocumentNavigation;
+use App\Support\PurchaseRequestActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -36,7 +35,7 @@ class PurchaseRequestController extends Controller
                 'rfqs.items',
                 'rfqs.twgReport.abstractOfQuotation.purchaseOrder',
                 'rfqs.twgReport.abstractOfQuotation.jobOrder',
-            ])
+            ]))
             ->withCount(['items', 'rfqs'])
             ->withExists(['items as has_lots' => fn ($query) => $query->where('line_type', LineType::LotHeader->value)])
             ->when(

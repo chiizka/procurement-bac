@@ -47,7 +47,7 @@
                 </section>
             @else
                 @include('purchase-requests._mobile-list')
-                
+
             <div class="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 lg:block">
               <table class="min-w-full divide-y divide-gray-200 text-sm">
                   <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">

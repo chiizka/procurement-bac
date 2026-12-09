@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Edit PR {{ $pr->heading() }}</h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Edit PR {{ auth()->user()->isEndUser() ? $pr->label() : ($pr->pr_no ?: $pr->label()) }}</h2>
     </x-slot>
 
     <div class="py-8">

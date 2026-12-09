@@ -40,7 +40,7 @@ class DocumentAudit
     private static function fields(Model $model): array
     {
         return collect($model->attributesToArray())->reject(fn ($value, $key) =>
-            in_array($key, ['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'sort_order'])
+            in_array($key, ['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'sort_order', 'content_changed_at'])
             || str_ends_with($key, '_id')
         )->all();
     }

@@ -48,7 +48,6 @@ class PurchaseRequest extends Model
         'responsibility_center_code', 'purpose', 'end_user', 'total_amount',
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position', 'status', 'created_by', 'updated_by',
         'requested_by_signed_at', 'certified_funds_available_signed_at', 'approved_by_signed_at',
-        'is_group', 'group_id',
         'is_group', 'group_id', 'title', 'submitted_at', 'accepted_at', 'accepted_by', 'reopen_note', 'content_changed_at',
     ];
 

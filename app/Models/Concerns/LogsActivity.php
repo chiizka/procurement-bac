@@ -14,7 +14,7 @@ trait LogsActivity
 
         static::updated(function ($m) {
             $changes = collect($m->getChanges())
-                ->except(['updated_at', 'updated_by', 'total_amount'])
+                ->except(['updated_at', 'updated_by', 'total_amount', 'content_changed_at'])
                 ->map(fn ($new, $key) => [$m->getRawOriginal($key), $new])
                 ->all();
 
