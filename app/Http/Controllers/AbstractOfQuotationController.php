@@ -65,7 +65,6 @@ class AbstractOfQuotationController extends Controller
             $locked = AbstractOfQuotation::lockForUpdate()->findOrFail($abstract->id);
             $before = \App\Support\DocumentAudit::snapshot($locked);
             $data = $this->validated($request, $locked->twgReport, $locked);
-            if ($locked->status === DocStatus::Created) unset($data['abstract_no']);
             $data['status'] = $locked->status === DocStatus::Created || $request->input('action') === 'created'
                 ? DocStatus::Created : DocStatus::Draft;
             $data['updated_by'] = $request->user()->id;
@@ -104,7 +103,7 @@ class AbstractOfQuotationController extends Controller
         $supplierIds = $twg->suppliers()->pluck('id')->map(fn ($id) => (string) $id)->all();
         $data = $request->validate([
             'action' => ['required', Rule::in(['draft', 'created'])],
-            'abstract_no' => $abstract?->status === DocStatus::Created ? ['exclude'] : ['required', 'string', 'max:255', Rule::unique('abstracts', 'abstract_no')->ignore($abstract?->id)],
+            'abstract_no' => ['required', 'string', 'max:255', Rule::unique('abstracts', 'abstract_no')->ignore($abstract?->id)],
             'abstract_date' => ['required', 'date'],
             'project_name' => ['required', 'string'],
             'project_location' => [$creating ? 'required' : 'nullable', 'string', 'max:255'],
