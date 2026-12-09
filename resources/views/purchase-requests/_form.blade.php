@@ -1,5 +1,7 @@
 @php
-    $locked = $pr && $pr->status === \App\Enums\DocStatus::Created;
+    $user = auth()->user();
+    $isEndUser = $user->isEndUser();
+    $isDraftish = ! $pr || $pr->status === \App\Enums\DocStatus::Draft;
     $input = 'mt-1 block w-full rounded-lg border-gray-300 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
     $rows = old('items', $pr ? $pr->items->map(fn ($i) => [
         'id' => $i->id,
@@ -25,13 +27,18 @@
         </div>
     @endif
 
+    @if ($pr?->status === \App\Enums\DocStatus::Reopened && $pr->reopen_note)
+        <div class="rounded-md bg-amber-50 p-4 text-sm text-amber-800">
+            <p class="font-medium">BAC asked for changes</p>
+            <p class="mt-1 whitespace-pre-line">{{ $pr->reopen_note }}</p>
+        </div>
+    @endif
+
     <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-        <div>
-            <label for="pr_no" class="block text-sm font-medium text-gray-700">PR No. <span class="text-red-600">*</span></label>
-            <input id="pr_no" type="text" name="pr_no" value="{{ old('pr_no', $pr?->pr_no) }}" @readonly($locked)
-                   class="{{ $input }} {{ $locked ? 'bg-gray-100' : '' }}" placeholder="2026-11-1278" @error('pr_no') aria-invalid="true" aria-describedby="pr_no-error" @enderror>
-            <x-input-error id="pr_no-error" :messages="$errors->get('pr_no')" class="mt-2" />
-            @if ($locked)<p class="mt-1 text-xs text-gray-500">Locked once the PR is created.</p>@endif
+        <div class="md:col-span-3">
+            <label for="title" class="block text-sm font-medium text-gray-700">Short title <span class="text-gray-400">(optional)</span></label>
+            <input id="title" type="text" name="title" value="{{ old('title', $pr?->title) }}" maxlength="255" class="{{ $input }}" placeholder="Fishing supplies for CSPO" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
+            <x-input-error id="title-error" :messages="$errors->get('title')" class="mt-2" />
         </div>
         <div>
             <label for="pr_date" class="block text-sm font-medium text-gray-700">PR Date <span class="text-red-600">*</span></label>
@@ -117,6 +124,7 @@
                                     <option value="lot_header">Lot header</option>
                                     <option value="note">Note</option>
                                 </select>
+                            </td>
                             <td class="px-2 py-2"><input type="text" :name="`items[${i}][stock_no]`" x-model="row.stock_no" x-show="row.line_type === 'item'" :disabled="row.line_type !== 'item'" class="{{ $input }}"></td>
                             <td class="px-2 py-2"><input type="text" :name="`items[${i}][unit]`" x-model="row.unit" x-show="row.line_type === 'item'" :disabled="row.line_type !== 'item'" class="{{ $input }}"></td>
                             <td class="px-2 py-2">
@@ -149,14 +157,19 @@
     </div>
 
     <div class="flex items-center gap-3">
-        @if ($locked)
-            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="created"
-                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Save changes</button>
-        @else
+        @if ($isEndUser)
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="draft"
+                    class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">{{ $isDraftish ? 'Save as draft' : 'Save changes' }}</button>
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="submit"
+                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Submit to BAC</button>
+        @elseif ($isDraftish)
             <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="draft"
                     class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Save as draft</button>
             <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="created"
                     class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Create PR</button>
+        @else
+            <button type="submit" :aria-disabled="saving.toString()" :class="{ 'opacity-70 cursor-not-allowed': saving }" name="action" value="draft"
+                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Save changes</button>
         @endif
         <span x-show="saving" x-cloak role="status" class="text-sm text-gray-500">Saving…</span>
         <a data-document-cancel href="{{ $pr ? \App\Support\DocumentNavigation::url($pr) : route('purchase-requests.index') }}" class="text-sm text-gray-600 hover:underline">Cancel</a>

@@ -63,9 +63,8 @@
     <div class="bg-white shadow-sm sm:rounded-lg p-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
             <label class="block text-sm font-medium text-gray-700">TWG Report No. *</label>
-            <input type="text" name="twg_no" value="{{ old('twg_no', $twg?->twg_no) }}" @readonly($locked)
-                   class="{{ $input }} {{ $locked ? 'bg-gray-100' : '' }}" placeholder="2026 - 001">
-            @if ($locked)<p class="mt-1 text-xs text-gray-500">Locked once the report is created.</p>@endif
+            <input type="text" name="twg_no" value="{{ old('twg_no', $twg?->twg_no) }}" data-original="{{ $twg?->twg_no }}"
+                class="{{ $input }}" placeholder="2026 - 001">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700">Date *</label>

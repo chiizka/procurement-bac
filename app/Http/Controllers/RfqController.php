@@ -112,11 +112,6 @@ class RfqController extends Controller
             $data['status'] = ($locked || $request->input('action') === 'created')
                 ? DocStatus::Created : DocStatus::Draft;
 
-            // The RFQ number is locked once the RFQ is Created.
-            if ($locked) {
-                unset($data['rfq_no']);
-            }
-
             $rfq->update($data);
             $this->syncItems($rfq, $request->input('items', []));
             return \App\Support\DocumentAudit::record($rfq, $before, $request->user());
@@ -148,6 +143,7 @@ class RfqController extends Controller
     {
         abort_unless($pr->status === DocStatus::Created, 403, 'RFQs can only be made from a Created PR.');
         abort_if($pr->group_id !== null, 403, 'This PR is in a group. Make the RFQ from the group PR.');
+        abort_if(blank($pr->pr_no), 403, 'Assign a PR No. before making an RFQ.');
     }
 
     /**

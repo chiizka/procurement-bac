@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\DocStatus;
 use App\Enums\LineType;
-use App\Enums\Role;
+use App\Models\PurchaseRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,22 +12,29 @@ class StorePurchaseRequestRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        /** @var \App\Models\User|null $user */
         $user = $this->user();
+        $pr = $this->route('purchase_request'); // null on create
 
-        return (bool) $user?->hasRole(Role::Bac, Role::Admin);
+        if (! $user) {
+            return false;
+        }
+
+        return $pr ? $user->can('update', $pr) : $user->can('create', PurchaseRequest::class);
     }
 
     public function rules(): array
     {
-        $current = $this->route('purchase_request'); // null on create
-        $creating = $this->input('action') === 'created';
+        $pr = $this->route('purchase_request'); // null on create
+        $actions = $this->user()->isEndUser() ? ['draft', 'submit'] : ['draft', 'created'];
+
+        // Items are required for submit/create, and for any PR that is already past Draft.
+        $creating = in_array($this->input('action'), ['created', 'submit'], true)
+            || ($pr && $pr->status !== DocStatus::Draft);
 
         return [
-            'action' => ['required', Rule::in(['draft', 'created'])],
+            'action' => ['required', Rule::in($actions)],
 
-            'pr_no' => ['required', 'string', 'max:50',
-                Rule::unique('purchase_requests', 'pr_no')->ignore($current?->id)],
+            'title' => ['nullable', 'string', 'max:255'],
             'pr_date' => ['required', 'date'],
             'entity_name' => ['required', 'string', 'max:255'],
             'fund_cluster' => ['nullable', 'string', 'max:50'],

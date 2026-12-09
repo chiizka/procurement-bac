@@ -22,7 +22,11 @@
     <div class="mt-4 divide-y divide-gray-100 sm:pl-4">
         <div class="flex flex-wrap items-center justify-between gap-4 py-3">
             <div>
-                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-gray-900">Request for Quotation</span><x-status-chip :status="$rfq->status->value" /></div>
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-gray-900">Request for Quotation</span><x-status-chip :status="$rfq->status->value" />
+                    @if ($pr->content_changed_at && $pr->content_changed_at->gt($rfq->updated_at))
+                        <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">PR changed after this RFQ</span>
+                    @endif
+                </div>
                 <p class="mt-1 text-sm text-gray-500">RFQ {{ $rfq->rfq_no }} &middot; PhP {{ number_format($rfq->total_amount, 2) }} &middot; {{ $rfq->item_count }} items</p>
             </div>
             <div class="pr-document-actions">

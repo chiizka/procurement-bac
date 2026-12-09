@@ -11,7 +11,7 @@ use App\Models\RfqItem;
 use App\Enums\LineType;
 use App\Models\Concerns\LogsActivity;
 use Illuminate\Support\Collection;
-
+use Illuminate\Support\Str;
 
 class PurchaseRequest extends Model
 {
@@ -25,7 +25,7 @@ class PurchaseRequest extends Model
 
     public function logLabel(): string
     {
-        return 'PR '.$this->pr_no;
+        return filled($this->pr_no) ? 'PR '.$this->pr_no : 'PR ('.$this->label().')';
     }
 
     protected function fundCluster(): \Illuminate\Database\Eloquent\Casts\Attribute
@@ -49,6 +49,7 @@ class PurchaseRequest extends Model
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position', 'status', 'created_by', 'updated_by',
         'requested_by_signed_at', 'certified_funds_available_signed_at', 'approved_by_signed_at',
         'is_group', 'group_id',
+        'is_group', 'group_id', 'title', 'submitted_at', 'accepted_at', 'accepted_by', 'reopen_note', 'content_changed_at',
     ];
 
     protected function casts(): array
@@ -61,7 +62,10 @@ class PurchaseRequest extends Model
             'approved_by_signed_at' => 'datetime:Y-m-d H:i:s',
             'total_amount' => 'decimal:2',
             'status' => DocStatus::class,
-            'is_group' => 'boolean'
+            'is_group' => 'boolean',
+            'submitted_at' => 'datetime',
+            'accepted_at' => 'datetime',
+            'content_changed_at' => 'datetime',
         ];
     }
 
@@ -143,4 +147,10 @@ class PurchaseRequest extends Model
     {
         return $this->id;
     }
+
+    public function label(): string
+    {
+        return filled($this->title) ? $this->title : Str::limit((string) $this->purpose, 60);
+    }
+
 }
