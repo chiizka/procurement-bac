@@ -46,9 +46,8 @@
     <div class="bg-white shadow-sm sm:rounded-lg p-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
             <label class="block text-sm font-medium text-gray-700">RFQ No. <span class="text-red-600">*</span></label>
-            <input type="text" name="rfq_no" value="{{ old('rfq_no', $rfq?->rfq_no) }}" @readonly($locked)
-                   class="{{ $input }} {{ $locked ? 'bg-gray-100' : '' }}" placeholder="601-2026">
-            @if ($locked)<p class="mt-1 text-xs text-gray-500">Locked once the RFQ is created.</p>@endif
+            <input type="text" name="rfq_no" value="{{ old('rfq_no', $rfq?->rfq_no) }}" data-original="{{ $rfq?->rfq_no }}"
+                class="{{ $input }}" placeholder="601-2026">
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700">RFQ Date <span class="text-red-600">*</span></label>

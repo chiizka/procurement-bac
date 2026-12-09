@@ -2,7 +2,7 @@
   <x-slot name="header">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <h2 class="font-semibold text-xl text-gray-800">PR {{ $pr->pr_no }}</h2>
+        <h2 class="font-semibold text-xl text-gray-800">PR {{ $pr->heading() }}</h2>
         <x-status-chip :status="$pr->status->value" />
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -69,7 +69,7 @@
           <thead>
             <tr>
               <td class="center" colspan="2">Office/Section:</td>
-              <td colspan="2"><strong>PR No.: {{ $pr->pr_no }}</strong></td>
+              <td colspan="2"><strong>PR No.: {{ auth()->user()->isEndUser() ? '' : $pr->pr_no }}</strong></td>
               <td rowspan="2" colspan="2"><strong>Date:</strong> {{ $pr->pr_date?->format("M d, Y") }}</td>
             </tr>
             <tr>

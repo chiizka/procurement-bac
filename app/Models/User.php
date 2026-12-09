@@ -39,4 +39,9 @@ class User extends Authenticatable
     {
         return in_array($this->role, $roles, true);
     }
+
+    public function isEndUser(): bool
+    {
+        return $this->role === Role::EndUser;
+    }
 }

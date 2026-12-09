@@ -29,6 +29,7 @@ class GroupPurchaseRequestController extends Controller
             ->where('status', DocStatus::Created->value)
             ->where('is_group', false)
             ->whereNull('group_id')
+            ->whereNotNull('pr_no')
             ->whereDoesntHave('rfqs')
             ->orderBy('pr_date')->orderBy('id')
             ->get(['id', 'pr_no', 'pr_date', 'office_section', 'purpose', 'total_amount'])
@@ -88,6 +89,7 @@ class GroupPurchaseRequestController extends Controller
                 if (! $pr
                     || $pr->status !== DocStatus::Created
                     || $pr->is_group
+                    || blank($pr->pr_no)
                     || $pr->group_id !== null
                     || $pr->rfqs()->exists()) {
                     throw ValidationException::withMessages([

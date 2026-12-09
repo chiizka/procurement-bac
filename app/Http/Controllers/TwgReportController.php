@@ -126,12 +126,8 @@ class TwgReportController extends Controller
                 'updated_by' => $request->user()->id,
                 'status' => ($locked || $request->input('action') === 'created')
                     ? DocStatus::Created : DocStatus::Draft,
+                'twg_no' => $data['twg_no'],
             ];
-
-            // The report number is locked once the report is Created.
-            if (! $locked) {
-                $payload['twg_no'] = $data['twg_no'];
-            }
 
             $twgReport->update($payload);
             $this->syncSuppliers($twgReport, $twgReport->rfq()->with('items')->first(), $data['suppliers'] ?? []);

@@ -20,25 +20,41 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Purchase requests: open to every role, the PurchaseRequestPolicy decides
     Route::get('/purchase-requests/{purchaseRequest}/print', [PurchaseRequestController::class, 'printPreview'])
         ->name('purchase-requests.print');
+    Route::post('/purchase-requests/{purchaseRequest}/submit', [PurchaseRequestController::class, 'submit'])->name('purchase-requests.submit');
+    Route::post('/purchase-requests/{purchaseRequest}/accept', [PurchaseRequestController::class, 'accept'])->name('purchase-requests.accept');
+    Route::post('/purchase-requests/{purchaseRequest}/reopen', [PurchaseRequestController::class, 'reopen'])->name('purchase-requests.reopen');
+    Route::patch('/purchase-requests/{purchaseRequest}/number', [PurchaseRequestController::class, 'updateNumber'])->name('purchase-requests.number');
     Route::resource('purchase-requests', PurchaseRequestController::class);
-    Route::resource('purchase-requests.rfqs', RfqController::class)->shallow()->except(['index']);
-    Route::get('/rfqs/{rfq}/print', [RfqController::class, 'printPreview'])->name('rfqs.print');
-    Route::get('/group-purchase-requests/create', [GroupPurchaseRequestController::class, 'create'])->name('group-purchase-requests.create');
-    Route::post('/group-purchase-requests', [GroupPurchaseRequestController::class, 'store'])->name('group-purchase-requests.store');
-    Route::delete('/group-purchase-requests/{purchaseRequest}', [GroupPurchaseRequestController::class, 'destroy'])->name('group-purchase-requests.destroy');
-    Route::resource('twg-reports.abstracts', AbstractOfQuotationController::class)->shallow()->except(['index']);
-    Route::get('/abstracts/{abstract}/print', [AbstractOfQuotationController::class, 'printPreview'])->name('abstracts.print');
-    Route::resource('rfqs.twg-reports', TwgReportController::class)->shallow()->except(['index']);
-    Route::get('/twg-reports/{twgReport}/print', [TwgReportController::class, 'printPreview'])->name('twg-reports.print');
-    Route::resource('abstracts.purchase-orders', PurchaseOrderController::class)->shallow()->except(['index']);
-    Route::get('/purchase-orders/{purchaseOrder}/print', [PurchaseOrderController::class, 'printPreview'])->name('purchase-orders.print');
-    Route::resource('abstracts.job-orders', JobOrderController::class)->shallow()->except(['index']);
-    Route::get('/job-orders/{jobOrder}/print', [JobOrderController::class, 'printPreview'])->name('job-orders.print');
-    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
-    Route::get('/purchase-requests/{purchaseRequest}/logs', [ActivityLogController::class, 'forPurchaseRequest'])
-    ->name('purchase-requests.logs');
+
+    // Everything below: staff only (BAC, Admin, Procurement). End users get a 403.
+    Route::middleware('staff')->group(function () {
+        Route::resource('purchase-requests.rfqs', RfqController::class)->shallow()->except(['index']);
+        Route::get('/rfqs/{rfq}/print', [RfqController::class, 'printPreview'])->name('rfqs.print');
+
+        Route::get('/group-purchase-requests/create', [GroupPurchaseRequestController::class, 'create'])->name('group-purchase-requests.create');
+        Route::post('/group-purchase-requests', [GroupPurchaseRequestController::class, 'store'])->name('group-purchase-requests.store');
+        Route::delete('/group-purchase-requests/{purchaseRequest}', [GroupPurchaseRequestController::class, 'destroy'])->name('group-purchase-requests.destroy');
+
+        Route::resource('rfqs.twg-reports', TwgReportController::class)->shallow()->except(['index']);
+        Route::get('/twg-reports/{twgReport}/print', [TwgReportController::class, 'printPreview'])->name('twg-reports.print');
+
+        Route::resource('twg-reports.abstracts', AbstractOfQuotationController::class)->shallow()->except(['index']);
+        Route::get('/abstracts/{abstract}/print', [AbstractOfQuotationController::class, 'printPreview'])->name('abstracts.print');
+
+        Route::resource('abstracts.purchase-orders', PurchaseOrderController::class)->shallow()->except(['index']);
+        Route::get('/purchase-orders/{purchaseOrder}/print', [PurchaseOrderController::class, 'printPreview'])->name('purchase-orders.print');
+
+        Route::resource('abstracts.job-orders', JobOrderController::class)->shallow()->except(['index']);
+        Route::get('/job-orders/{jobOrder}/print', [JobOrderController::class, 'printPreview'])->name('job-orders.print');
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+        Route::get('/purchase-requests/{purchaseRequest}/logs', [ActivityLogController::class, 'forPurchaseRequest'])
+            ->name('purchase-requests.logs');
+    });
 });
 
 require __DIR__.'/auth.php';
