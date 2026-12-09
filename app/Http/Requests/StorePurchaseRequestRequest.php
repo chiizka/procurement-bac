@@ -48,6 +48,9 @@ class StorePurchaseRequestRequest extends FormRequest
             'certified_funds_available' => ['nullable', 'string', 'max:255'],
             'certified_funds_available_position' => ['nullable', 'string', 'max:255'],
             'approved_by_position' => ['nullable', 'string', 'max:255'],
+            'requested_by_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'certified_funds_available_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'approved_by_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
 
             'items' => $creating ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
             'items.*.id' => ['nullable', 'integer', 'distinct'],

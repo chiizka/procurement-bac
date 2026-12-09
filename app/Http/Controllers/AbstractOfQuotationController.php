@@ -126,6 +126,8 @@ class AbstractOfQuotationController extends Controller
             'signatories.*.position' => ['nullable', 'string', 'max:255'],
             'signatories.*.role' => ['required', Rule::in(['member', 'vice_chairperson', 'chairperson'])],
             'hope_name' => ['nullable', 'string', 'max:255'],
+            'signatories.*.signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'hope_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
         ]);
         unset($data['action']);
         // Prefill from TWG, then keep Abstract-specific bid amounts without changing source quotes.
@@ -145,7 +147,7 @@ class AbstractOfQuotationController extends Controller
             if ($row['bid_amount'] !== null) $row['bid_amount'] = number_format((float) $row['bid_amount'], 2, '.', '');
             return [$supplier->id => $row];
         })->all();
-        $data['signatories'] = collect($data['signatories'] ?? [])->map(fn ($row) => collect($row)->only(['name', 'position', 'role'])->all())->values()->all();
+        $data['signatories'] = collect($data['signatories'] ?? [])->map(fn ($row) => collect($row)->only(['name', 'position', 'role', 'signed_at'])->all())->values()->all();
         if (($data['recommendation'] ?? null) !== 'award') {
             $data['award_description'] = null;
             $data['award_amount'] = null;

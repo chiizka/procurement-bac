@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\ActivityLog;
-use Illuminate\Http\Request;
 use App\Models\PurchaseRequest;
+use App\Support\DocumentNavigation;
+use App\Support\PurchaseRequestActivity;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ActivityLogController extends Controller
 {
@@ -24,18 +27,24 @@ class ActivityLogController extends Controller
 
     public function forPurchaseRequest(Request $request, PurchaseRequest $purchaseRequest)
     {
-        abort_unless($request->user()?->hasRole(Role::Bac, Role::Admin), 403);
+        abort_unless(PurchaseRequestActivity::canView($request->user()), 403);
 
-        // A group PR also shows the logs of the PRs inside it.
-        $ids = $purchaseRequest->members()->pluck('id')->push($purchaseRequest->id);
+        $list = DocumentNavigation::listContext($request);
+        $type = $request->string('document')->toString();
+        $type = isset(PurchaseRequestActivity::DOCUMENTS[$type]) ? $type : null;
+        $events = PurchaseRequestActivity::eventsFor([$purchaseRequest->id], $type);
+        $page = max(1, $request->integer('logs_page', 1));
+        $logs = new LengthAwarePaginator(
+            $events->forPage($page, 30),
+            $events->count(),
+            30,
+            $page,
+            ['path' => $request->url(), 'pageName' => 'logs_page', 'query' => $list + array_filter(['document' => $type])],
+        );
 
-        $logs = ActivityLog::with('user')
-            ->whereIn('purchase_request_id', $ids)
-            ->when($request->document, fn ($q, $d) => $q->where('subject_type', $d))
-            ->latest('id')
-            ->paginate(30)
-            ->withQueryString();
-
-        return view('activity-logs.purchase-request', ['pr' => $purchaseRequest, 'logs' => $logs]);
+        return view('activity-logs.purchase-request', [
+            'pr' => $purchaseRequest, 'logs' => $logs, 'list' => $list, 'type' => $type,
+            'showIp' => $request->user()->hasRole(Role::Bac, Role::Admin),
+        ]);
     }
 }

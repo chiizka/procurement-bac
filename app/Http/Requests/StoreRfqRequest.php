@@ -33,6 +33,7 @@ class StoreRfqRequest extends FormRequest
             'deadline_at' => $creating ? ['required', 'date'] : ['nullable', 'date'],
             'purpose' => ['required', 'string'],
             'bac_chairperson' => ['nullable', 'string', 'max:255'],
+            'bac_chairperson_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'contract_duration' => ['nullable', 'string', 'max:255'],
             'delivery_area' => ['nullable', 'string', 'max:255'],
 

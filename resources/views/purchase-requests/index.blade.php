@@ -47,89 +47,108 @@
                 </section>
             @else
                 @include('purchase-requests._mobile-list')
+                
             <div class="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 lg:block">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
-                        <tr>
-                            <th class="px-4 py-3">{{ $isEndUser ? 'Request' : 'PR No.' }}</th>
-                            <th class="px-4 py-3">Date</th>
-                            <th class="px-4 py-3">Office / Section</th>
-                            <th class="px-4 py-3">Purpose</th>
-                            <th class="px-4 py-3 text-right">Total</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3"></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @foreach ($purchaseRequests as $pr)
-                            <tr>
-                                <td class="px-4 py-3 font-medium text-gray-900">
-                                    @if ($isEndUser)
-                                        {{ $pr->label() }}
-                                    @else
-                                        {{ $pr->pr_no ?: 'No PR No. yet' }}
-                                        @if ($pr->is_group)
-                                            <span class="ml-2 rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">Group</span>
-                                        @endif
-                                        @if (filled($pr->title))
-                                            <span class="block text-xs font-normal text-gray-500">{{ $pr->title }}</span>
-                                        @endif
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3">{{ $pr->pr_date->format('M d, Y') }}</td>
-                                <td class="px-4 py-3">{{ $pr->office_section }}</td>
-                                <td class="px-4 py-3">{{ \Illuminate\Support\Str::limit($pr->purpose, 60) }}</td>
-                                <td class="px-4 py-3 text-right">{{ number_format($pr->total_amount, 2) }}</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        @if ($isEndUser)
-                                            <x-status-chip :status="$pr->status->value" :label="$pr->status === \App\Enums\DocStatus::Created ? 'Accepted' : null" />
-                                        @else
-                                            @include('purchase-requests._request-status')
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">{{ $isEndUser ? 'View' : 'Documents' }}</a>
-                                    @can('update', $pr)
-                                        <a href="{{ route('purchase-requests.edit', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Edit</a>
-                                    @endcan
-                                    @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
-                                        <a href="{{ route('purchase-requests.logs', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Logs</a>
-                                    @endif
-                                </td>
-                            </tr>
+              <table class="min-w-full divide-y divide-gray-200 text-sm">
+                  <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
+                      <tr>
+                          <th class="px-4 py-3">{{ $isEndUser ? 'Request' : 'PR No.' }}</th>
+                          <th class="px-4 py-3">PR date</th>
+                          <th class="px-4 py-3">Office / Section</th>
+                          <th class="px-4 py-3">Purpose</th>
+                          <th class="px-4 py-3 text-right">Total</th>
+                          <th class="px-4 py-3">Status</th>
+                          @if ($canViewLogs)
+                              <th class="px-4 py-3">Latest updates</th>
+                          @endif
+                          <th class="px-4 py-3"></th>
+                      </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                      @foreach ($purchaseRequests as $pr)
+                          @php
+                              $lots = $lotsByRequest->get($pr->id, collect());
+                          @endphp
+                          <tr>
+                              <td class="px-4 py-3 font-medium text-gray-900">
+                                  @if ($isEndUser)
+                                      {{ $pr->label() }}
+                                  @else
+                                      {{ $pr->pr_no ?: 'No PR No. yet' }}
+                                      @if ($pr->is_group)
+                                          <span class="ml-2 rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">Group</span>
+                                      @endif
+                                      @if (filled($pr->title))
+                                          <span class="block text-xs font-normal text-gray-500">{{ $pr->title }}</span>
+                                      @endif
+                                  @endif
+                              </td>
+                              <td class="px-4 py-3">{{ $pr->pr_date->format('M d, Y') }}</td>
+                              <td class="px-4 py-3">{{ $pr->office_section }}</td>
+                              <td class="px-4 py-3">{{ \Illuminate\Support\Str::limit($pr->purpose, 60) }}</td>
+                              <td class="px-4 py-3 text-right">{{ number_format($pr->total_amount, 2) }}</td>
+                              <td class="px-4 py-3">
+                                  <div class="flex flex-wrap items-center gap-2">
+                                      @if ($isEndUser)
+                                          <x-status-chip :status="$pr->status->value" :label="$pr->status === \App\Enums\DocStatus::Created ? 'Accepted' : null" />
+                                      @else
+                                          @include('purchase-requests._request-status')
+                                      @endif
+                                  </div>
+                              </td>
+                              @if ($canViewLogs)
+                                  <td class="w-44 max-w-56 px-4 py-3">
+                                      @if ($lots->isEmpty())
+                                          @include('purchase-requests._latest-update', ['event' => $latestUpdates[$pr->id]['request']])
+                                      @endif
+                                  </td>
+                              @endif
+                              <td class="px-4 py-3">
+                                  <div class="flex flex-wrap justify-end gap-x-3 gap-y-2 whitespace-nowrap">
+                                      <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">{{ $isEndUser ? 'View' : 'Documents' }}</a>
+                                      @can('update', $pr)
+                                          <a href="{{ route('purchase-requests.edit', $pr) }}" class="text-indigo-600 hover:underline">Edit</a>
+                                      @endcan
+                                      @if ($canViewLogs)
+                                          <a href="{{ \App\Support\DocumentNavigation::logsUrl($pr, $list) }}" class="text-indigo-600 hover:underline">View logs</a>
+                                      @endif
+                                  </div>
+                              </td>
+                          </tr>
 
-                            {{-- Lots of a group PR, one indented row each (staff only) --}}
-                            @if ($pr->is_group && ! $isEndUser)
-                                @foreach ($pr->lots() as $lot)
-                                    <tr class="bg-gray-50 text-xs text-gray-700">
-                                        <td class="py-2 pl-10 pr-4 font-medium">
-                                            @php
-                                                $lotRfqs = \App\Support\LotWorkflow::rfqsForLot($pr, $lot);
-                                            @endphp
-                                            @forelse ($lotRfqs as $lotRfq)
-                                                <a href="{{ \App\Support\DocumentNavigation::url($lotRfq, $list) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
-                                            @empty
-                                                <span class="text-gray-500">No RFQ yet</span>
-                                            @endforelse
-                                        </td>
-                                        <td colspan="2"></td>
-                                        <td class="px-4 py-2">{{ $lot['name'] }}</td>
-                                        <td class="px-4 py-2 text-right">{{ number_format($lot['total'], 2) }}</td>
-                                        <td class="px-4 py-2">
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                @include('purchase-requests._progress', ['rfqs' => $lotRfqs])
-                                            </div>
-                                        </td>
-                                        <td></td>
-                                    </tr>
-                                @endforeach
-                            @endif
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                          {{-- Show lot activity in the indented rows. --}}
+                          @foreach ($isEndUser ? [] : $lots as $lot)
+                              <tr class="bg-gray-50 text-xs text-gray-700">
+                                  <td class="py-2 pl-10 pr-4 font-medium">
+                                      @php
+                                          $lotRfqs = \App\Support\LotWorkflow::rfqsForLot($pr, $lot);
+                                      @endphp
+                                      @forelse ($lotRfqs as $lotRfq)
+                                          <a href="{{ \App\Support\DocumentNavigation::url($lotRfq, $list) }}" class="block text-indigo-600 hover:underline">RFQ {{ $lotRfq->rfq_no }}</a>
+                                      @empty
+                                          <span class="text-gray-500">No RFQ yet</span>
+                                      @endforelse
+                                  </td>
+                                  <td colspan="2"></td>
+                                  <td class="px-4 py-2">{{ $lot['name'] }}</td>
+                                  <td class="px-4 py-2 text-right">{{ number_format($lot['total'], 2) }}</td>
+                                  <td class="px-4 py-2">
+                                      <div class="flex flex-wrap items-center gap-2">
+                                          @include('purchase-requests._progress', ['rfqs' => $lotRfqs])
+                                      </div>
+                                  </td>
+                                  @if ($canViewLogs)
+                                      <td class="w-44 max-w-56 px-4 py-3">
+                                          @include('purchase-requests._latest-update', ['event' => $latestUpdates[$pr->id]['lots'][$lot['item_ids'][0]] ?? null])
+                                      </td>
+                                  @endif
+                                  <td></td>
+                              </tr>
+                          @endforeach
+                      @endforeach
+                  </tbody>
+              </table>
+          </div>
 
             <div class="mt-6">{{ $purchaseRequests->links() }}</div>
             @endif

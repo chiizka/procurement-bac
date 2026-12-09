@@ -47,13 +47,18 @@ class AbstractOfQuotationTest extends TestCase
     {
         $twg = $this->source();
         $this->get(route('twg-reports.abstracts.create', $twg))->assertOk()->assertSee('No Quotation')->assertSee('value="96000"', false);
-        $data = $this->data($twg, ['abc' => 1, 'procurement_mode' => 'Tampered']);
+        $data = $this->data($twg, ['abc' => 1, 'procurement_mode' => 'Tampered', 'hope_signed_at' => '2026-11-24T11:00']);
+        $data['signatories'][0]['signed_at'] = '2026-11-24T10:15';
         $this->post(route('twg-reports.abstracts.store', $twg), $data)->assertSessionHasNoErrors()
             ->assertRedirect(route('purchase-requests.show', $twg->rfq->purchase_request_id).'#rfq-'.$twg->rfq_id);
         $abstract = AbstractOfQuotation::firstOrFail();
         $this->assertEquals('102000.00', $abstract->abc);
         $this->assertSame('Small Value Procurement', $abstract->procurement_mode);
-        $this->get(route('abstracts.show', $abstract))->assertOk()->assertSee('Manual remarks')->assertSee('96,000.00')->assertSee('No Quote Supplier');
+        $this->get(route('abstracts.show', $abstract))->assertOk()->assertSee('Manual remarks')->assertSee('96,000.00')->assertSee('No Quote Supplier')
+            ->assertSee('Nov 24, 2026 10:15 AM PHT')->assertSee('Nov 24, 2026 11:00 AM PHT');
+        $data['signatories'][0]['signed_at'] = '';
+        $this->put(route('abstracts.update', $abstract), $data)->assertSessionHasNoErrors();
+        $this->assertNull($abstract->fresh()->signatories[0]['signed_at']);
         $this->get(route('abstracts.edit', $abstract))->assertOk()->assertSee('BAC Member One');
         $this->get(route('abstracts.print', $abstract))->assertOk()->assertSee('Ninety-Six Thousand Pesos and 84/100 Only')->assertSee('Head Name')->assertSee('Approved')->assertSee('Disapproved');
         $this->get(route('twg-reports.edit', $twg))->assertOk();

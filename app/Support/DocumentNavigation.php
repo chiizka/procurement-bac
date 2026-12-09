@@ -9,9 +9,25 @@ use App\Models\PurchaseRequest;
 use App\Models\Rfq;
 use App\Models\TwgReport;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class DocumentNavigation
 {
+    public static function listContext(Request $request): array
+    {
+        $list = array_filter([
+            'q' => trim($request->string('q')->substr(0, 100)->toString()),
+            'page' => max(1, $request->integer('page', 1)),
+        ], fn ($value) => $value !== '' && $value !== 1);
+
+        return $list ?: $request->session()->get('purchase_request_list', []);
+    }
+
+    public static function logsUrl(PurchaseRequest $pr, array $list): string
+    {
+        return route('purchase-requests.logs', ['purchaseRequest' => $pr, ...$list]);
+    }
+
     public static function url(PurchaseRequest|Rfq|TwgReport|AbstractOfQuotation|PurchaseOrder|JobOrder $document, array $list = []): string
     {
         if ($document instanceof PurchaseRequest) {

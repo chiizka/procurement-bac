@@ -17,6 +17,12 @@ class PurchaseRequest extends Model
 {
      use SoftDeletes, LogsActivity;  
 
+    public const SIGNATORY_ROLES = [
+        'requested_by' => 'Requested by',
+        'certified_funds_available' => 'Certified Funds Available',
+        'approved_by' => 'Approved by',
+    ];
+
     public function logLabel(): string
     {
         return filled($this->pr_no) ? 'PR '.$this->pr_no : 'PR ('.$this->label().')';
@@ -41,6 +47,8 @@ class PurchaseRequest extends Model
         'pr_no', 'pr_date', 'entity_name', 'fund_cluster', 'office_section',
         'responsibility_center_code', 'purpose', 'end_user', 'total_amount',
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position', 'status', 'created_by', 'updated_by',
+        'requested_by_signed_at', 'certified_funds_available_signed_at', 'approved_by_signed_at',
+        'is_group', 'group_id',
         'is_group', 'group_id', 'title', 'submitted_at', 'accepted_at', 'accepted_by', 'reopen_note', 'content_changed_at',
     ];
 
@@ -48,6 +56,10 @@ class PurchaseRequest extends Model
     {
         return [
             'pr_date' => 'date',
+            // The signing times are local Philippine clock times transcribed from paper.
+            'requested_by_signed_at' => 'datetime:Y-m-d H:i:s',
+            'certified_funds_available_signed_at' => 'datetime:Y-m-d H:i:s',
+            'approved_by_signed_at' => 'datetime:Y-m-d H:i:s',
             'total_amount' => 'decimal:2',
             'status' => DocStatus::class,
             'is_group' => 'boolean',
@@ -96,7 +108,7 @@ class PurchaseRequest extends Model
         return $this->hasMany(self::class, 'group_id')->orderBy('pr_no');
     }
 
-    /** Lots of a group PR: [['name' => ..., 'total' => ..., 'prs' => [id => pr_no]], ...] */
+    /** Lots defined by the PR's item headers, with source PRs when present. */
     public function lots(): Collection
     {
         $lots = collect();

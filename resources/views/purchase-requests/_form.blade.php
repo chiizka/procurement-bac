@@ -3,7 +3,6 @@
     $isEndUser = $user->isEndUser();
     $isDraftish = ! $pr || $pr->status === \App\Enums\DocStatus::Draft;
     $input = 'mt-1 block w-full rounded-lg border-gray-300 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500';
-    $signatoryRoles = ['requested_by' => 'Requested by', 'certified_funds_available' => 'Certified Funds Available', 'approved_by' => 'Approved by'];
     $rows = old('items', $pr ? $pr->items->map(fn ($i) => [
         'id' => $i->id,
         'line_type' => $i->line_type->value,
@@ -76,12 +75,20 @@
 
     <section class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10" aria-labelledby="pr-signatories-heading">
         <h3 id="pr-signatories-heading" class="font-semibold text-gray-800">Signatories</h3>
-        <div class="mt-4 space-y-3">
-            @foreach ($signatoryRoles as $role => $label)
-                <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
-                    <label for="{{ $role }}" class="text-sm font-medium text-gray-700 sm:col-span-3">{{ $label }}</label>
-                    <input id="{{ $role }}" type="text" name="{{ $role }}" value="{{ old($role, $pr?->{$role}) }}" maxlength="255" placeholder="Full name" aria-label="{{ $label }} name" class="{{ $input }} !mt-0 sm:col-span-5">
-                    <input id="{{ $role }}_position" type="text" name="{{ $role }}_position" value="{{ old($role.'_position', $pr?->{$role.'_position'}) }}" maxlength="255" placeholder="Position" aria-label="{{ $label }} position" class="{{ $input }} !mt-0 sm:col-span-4">
+        <p class="mt-1 text-sm text-gray-600">Enter the date and time shown on the signed paper form in Philippine time (PHT).</p>
+        <div class="mt-4 space-y-5">
+            @foreach (\App\Models\PurchaseRequest::SIGNATORY_ROLES as $role => $label)
+                @php($signedAt = $role.'_signed_at')
+                <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label for="{{ $role }}" class="text-sm font-medium text-gray-700 sm:col-span-2 lg:col-span-1 lg:self-center">{{ $label }}</label>
+                    <input id="{{ $role }}" type="text" name="{{ $role }}" value="{{ old($role, $pr?->{$role}) }}" maxlength="255" placeholder="Full name" aria-label="{{ $label }} name" class="{{ $input }} !mt-0 min-w-0 lg:self-center">
+                    <input id="{{ $role }}_position" type="text" name="{{ $role }}_position" value="{{ old($role.'_position', $pr?->{$role.'_position'}) }}" maxlength="255" placeholder="Position" aria-label="{{ $label }} position" class="{{ $input }} !mt-0 min-w-0 lg:self-center">
+                    <div class="min-w-0 sm:col-span-2 lg:col-span-1">
+                        <label for="{{ $signedAt }}" class="block text-sm font-medium text-gray-700">Date and time signed<span class="sr-only"> for {{ $label }}</span></label>
+                        <input id="{{ $signedAt }}" type="datetime-local" name="{{ $signedAt }}" value="{{ old($signedAt, $pr?->{$signedAt}?->format('Y-m-d\TH:i')) }}"
+                               class="{{ $input }} min-w-0" @error($signedAt) aria-invalid="true" aria-describedby="{{ $signedAt }}-error" @enderror>
+                        <x-input-error id="{{ $signedAt }}-error" :messages="$errors->get($signedAt)" class="mt-2" />
+                    </div>
                 </div>
             @endforeach
         </div>
@@ -170,7 +177,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$pr" />
 
 <script>
     function itemsEditor(initial) {

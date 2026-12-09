@@ -23,6 +23,7 @@ class AbstractOfQuotation extends Model
         'project_location', 'implementing_office', 'procurement_mode', 'abc',
         'bid_deadline_at', 'evaluations', 'recommendation', 'award_description',
         'award_amount', 'failure_reason', 'signatories', 'hope_name',
+        'hope_signed_at',
         'status', 'created_by', 'updated_by',
     ];
 
@@ -31,7 +32,8 @@ class AbstractOfQuotation extends Model
         return [
             'abstract_date' => 'date', 'bid_deadline_at' => 'datetime',
             'abc' => 'decimal:2', 'award_amount' => 'decimal:2',
-            ' evaluations' => 'array', 'signatories' => 'array', 'status' => DocStatus::class,
+            'evaluations' => 'array', 'signatories' => 'array', 'status' => DocStatus::class,
+            'hope_signed_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

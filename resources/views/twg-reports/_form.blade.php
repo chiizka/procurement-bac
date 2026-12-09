@@ -35,6 +35,7 @@
 
     $findings = old('findings', $twg?->findings ?: [['scope' => 'For all the items', 'supplier' => '', 'text' => '']]);
 
+    $lastSignatories = array_map(fn ($row) => \Illuminate\Support\Arr::except($row, ['signed_at']), $lastSignatories ?? []);
     $signatories = old('signatories', $twg?->signatories ?: ($lastSignatories ?: [
         ['group' => 'evaluated', 'name' => '', 'position' => 'TWG Member'],
         ['group' => 'evaluated', 'name' => '', 'position' => 'TWG Member'],
@@ -242,16 +243,27 @@
 
         <div class="mt-4 space-y-3">
             <template x-for="(sg, gi) in signatories" :key="gi">
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                    <select :name="`signatories[${gi}][group]`" x-model="sg.group" class="{{ $input }} !mt-0 sm:col-span-3">
-                        <option value="evaluated">Evaluated by</option>
-                        <option value="reviewed">Reviewed by</option>
-                    </select>
-                    <input type="text" :name="`signatories[${gi}][name]`" x-model="sg.name" placeholder="FULL NAME"
-                           class="{{ $input }} !mt-0 sm:col-span-5">
-                    <input type="text" :name="`signatories[${gi}][position]`" x-model="sg.position" placeholder="TWG Member"
-                           class="{{ $input }} !mt-0 sm:col-span-3">
-                    <button type="button" @click="signatories.splice(gi, 1)" class="text-sm text-red-600 hover:underline sm:col-span-1">Remove</button>
+                <div class="grid grid-cols-1 gap-3 border-t border-gray-200 pt-4 first-of-type:border-t-0 first-of-type:pt-0 sm:grid-cols-2 lg:grid-cols-[minmax(9rem,1fr)_minmax(0,1.35fr)_minmax(0,1fr)_minmax(13rem,1.15fr)_auto] lg:items-end">
+                    <label class="block min-w-0 text-sm font-medium text-gray-700">
+                        Role
+                        <select :name="`signatories[${gi}][group]`" x-model="sg.group" class="{{ $input }} h-10 min-w-0">
+                            <option value="evaluated">Evaluated by</option>
+                            <option value="reviewed">Reviewed by</option>
+                        </select>
+                    </label>
+                    <label class="block min-w-0 text-sm font-medium text-gray-700">
+                        Full name
+                        <input type="text" :name="`signatories[${gi}][name]`" x-model="sg.name" placeholder="Full name" class="{{ $input }} h-10 min-w-0">
+                    </label>
+                    <label class="block min-w-0 text-sm font-medium text-gray-700">
+                        Position
+                        <input type="text" :name="`signatories[${gi}][position]`" x-model="sg.position" placeholder="TWG Member" class="{{ $input }} h-10 min-w-0">
+                    </label>
+                    <label class="block min-w-0 text-sm font-medium text-gray-700">
+                        Date and time signed (PHT)<span class="sr-only" x-text="' for signatory ' + (gi + 1)"></span>
+                        <input type="datetime-local" :name="`signatories[${gi}][signed_at]`" x-model="sg.signed_at" class="{{ $input }} h-10 min-w-0">
+                    </label>
+                    <button type="button" @click="signatories.splice(gi, 1)" class="min-h-10 justify-self-end px-2 text-sm text-red-600 hover:underline sm:col-span-2 lg:col-span-1">Remove</button>
                 </div>
             </template>
         </div>
@@ -272,7 +284,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$twg" />
 
 <script>
     function twgEditor(items, suppliers, findings, signatories, abc) {
@@ -283,7 +294,7 @@
             abc,
             suppliers: suppliers.map(s => ({ id: s.id ?? '', name: s.name ?? '', remarks: s.remarks ?? '', prices: toPrices(s.quotes), brands: toPrices(s.brands) })),
             findings: findings.map(f => ({ scope: f.scope ?? '', supplier: f.supplier ?? '', text: f.text ?? '' })),
-            signatories: signatories.map(s => ({ group: s.group ?? 'evaluated', name: s.name ?? '', position: s.position ?? '' })),
+            signatories: signatories.map(s => ({ group: s.group ?? 'evaluated', name: s.name ?? '', position: s.position ?? '', signed_at: s.signed_at ?? '' })),
 
             addSupplier() { this.suppliers.push({ id: '', name: '', remarks: '', prices: {}, brands: {} }); },
             removeSupplier(i) { this.suppliers.splice(i, 1); },

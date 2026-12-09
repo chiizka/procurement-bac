@@ -19,6 +19,7 @@ class RfqController extends Controller
     private const HEADER_FIELDS = [
         'rfq_no', 'lot_label', 'rfq_date', 'deadline_at', 'purpose',
         'bac_chairperson', 'contract_duration', 'delivery_area',
+        'bac_chairperson_signed_at',
     ];
 
     // Routes (see routes/web.php):

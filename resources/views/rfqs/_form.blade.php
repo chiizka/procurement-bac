@@ -91,6 +91,8 @@
             <label class="block text-sm font-medium text-gray-700">BAC Chairperson</label>
             <input type="text" name="bac_chairperson" value="{{ old('bac_chairperson', $rfq?->bac_chairperson) }}" class="{{ $input }}">
         </div>
+        <x-signing-time-input name="bac_chairperson_signed_at" signatory="BAC Chairperson"
+                              :value="$rfq?->bac_chairperson_signed_at" :input-class="$input" />
     </div>
 
     <div x-data="rfqEditor(@js($source), @js($rows))" class="space-y-6">
@@ -239,7 +241,6 @@
 </form>
 <x-discard-dialog />
 
-<x-document-edit-logs :document="$rfq" />
 
 <script>
     function rfqEditor(source, initial) {

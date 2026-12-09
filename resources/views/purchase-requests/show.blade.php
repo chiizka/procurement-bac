@@ -118,8 +118,17 @@
                         <div><dt class="text-gray-500">Office / Section</dt><dd>{{ $pr->office_section }}</dd></div>
                         <div><dt class="text-gray-500">Responsibility Center Code</dt><dd>{{ $pr->responsibility_center_code ?: '—' }}</dd></div>
                         <div><dt class="text-gray-500">End User</dt><dd>{{ $pr->end_user ?: '—' }}</dd></div>
-                        <div><dt class="text-gray-500">Requested by</dt><dd>{{ $pr->requested_by ?: '—' }}</dd></div>
-                        <div><dt class="text-gray-500">Approved by</dt><dd>{{ $pr->approved_by ?: '—' }}</dd></div>
+                        @foreach (\App\Models\PurchaseRequest::SIGNATORY_ROLES as $role => $label)
+                            <div>
+                                <dt class="text-gray-500">{{ $label }}</dt>
+                                <dd>
+                                    {{ $pr->{$role} ?: '—' }}
+                                    @if ($signedAt = $pr->{$role.'_signed_at'})
+                                        <time class="block text-gray-600" datetime="{{ $signedAt->format('Y-m-d\TH:i') }}+08:00">{{ $signedAt->format('M j, Y g:i A') }} PHT</time>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
                         <div class="sm:col-span-3"><dt class="text-gray-500">Purpose</dt><dd class="whitespace-pre-line">{{ $pr->purpose }}</dd></div>
                     </dl>
                 </div>
@@ -168,7 +177,12 @@
                 </details>
             </section>
             <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 sm:p-8" aria-labelledby="documents-heading">
-                <h3 id="documents-heading" class="text-lg font-semibold text-gray-900">Documents</h3>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 id="documents-heading" class="text-lg font-semibold text-gray-900">Documents</h3>
+                    @if ($canViewLogs)
+                        <x-document-action :href="\App\Support\DocumentNavigation::logsUrl($pr, $list)">View logs</x-document-action>
+                    @endif
+                </div>
                 @if (session('status') && session('document_anchor') === 'documents-heading')
                     <x-document-save-status />
                 @endif
@@ -253,10 +267,7 @@
                     @csrf @method('DELETE')
                     <button class="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Delete draft</button>
                 </form>
-            @endcan
-            @unless ($isEndUser)
-                <x-document-edit-logs :document="$pr" />
-            @endunless
+            @endif
         </div>
     </div>
 </x-app-layout>
