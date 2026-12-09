@@ -22,6 +22,7 @@ class Rfq extends Model
     protected $fillable = [
         'purchase_request_id', 'rfq_no', 'lot_label', 'rfq_date', 'deadline_at',
         'purpose', 'bac_chairperson', 'contract_duration', 'delivery_area',
+        'bac_chairperson_signed_at',
         'total_amount', 'status', 'created_by', 'updated_by',
     ];
 
@@ -29,6 +30,7 @@ class Rfq extends Model
     {
         return [
             'rfq_date' => 'date',
+            'bac_chairperson_signed_at' => 'datetime:Y-m-d H:i:s',
             'deadline_at' => 'datetime',
             'total_amount' => 'decimal:2',
             'status' => DocStatus::class,

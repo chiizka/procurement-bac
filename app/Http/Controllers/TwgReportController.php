@@ -185,6 +185,7 @@ class TwgReportController extends Controller
             'signatories.*.group' => ['required', Rule::in(['evaluated', 'reviewed'])],
             'signatories.*.name' => ['nullable', 'string', 'max:255'],
             'signatories.*.position' => ['nullable', 'string', 'max:255'],
+            'signatories.*.signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
         ];
     }
 
@@ -196,7 +197,7 @@ class TwgReportController extends Controller
             ->values()->all();
 
         $data['signatories'] = collect($data['signatories'] ?? [])
-            ->filter(fn ($s) => filled($s['name'] ?? null))
+            ->filter(fn ($s) => filled($s['name'] ?? null) || filled($s['signed_at'] ?? null))
             ->values()->all();
 
         return $data;

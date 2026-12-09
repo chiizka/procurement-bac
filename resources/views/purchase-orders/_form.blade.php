@@ -131,9 +131,16 @@
         <h3 class="font-semibold text-gray-900">Signatories</h3>
         <p class="mt-2 text-sm text-gray-500">All optional and blank by default. Leave them empty to sign by hand. Fund Cluster, Funds Available and the ORS/BURS boxes always print blank.</p>
         <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div><label for="approver_name" class="mb-1 block text-sm font-medium">Approving officer</label><input id="approver_name" name="approver_name" maxlength="255" value="{{ old('approver_name', $po?->approver_name) }}" class="{{ $input }}"></div>
-            <div><label for="approver_position" class="mb-1 block text-sm font-medium">Position</label><input id="approver_position" name="approver_position" maxlength="255" value="{{ old('approver_position', $po?->approver_position) }}" class="{{ $input }}"></div>
-            <div><label for="accountant_name" class="mb-1 block text-sm font-medium">Accountant</label><input id="accountant_name" name="accountant_name" maxlength="255" value="{{ old('accountant_name', $po?->accountant_name) }}" class="{{ $input }}"></div>
+            <div class="min-w-0 space-y-3">
+                <div><label for="approver_name" class="mb-1 block text-sm font-medium">Approving officer</label><input id="approver_name" name="approver_name" maxlength="255" value="{{ old('approver_name', $po?->approver_name) }}" class="{{ $input }}"></div>
+                <div><label for="approver_position" class="mb-1 block text-sm font-medium">Position</label><input id="approver_position" name="approver_position" maxlength="255" value="{{ old('approver_position', $po?->approver_position) }}" class="{{ $input }}"></div>
+                <x-signing-time-input name="approver_signed_at" signatory="Approving officer" :value="$po?->approver_signed_at" :input-class="$input" />
+            </div>
+            <div class="min-w-0 space-y-3">
+                <div><label for="accountant_name" class="mb-1 block text-sm font-medium">Accountant</label><input id="accountant_name" name="accountant_name" maxlength="255" value="{{ old('accountant_name', $po?->accountant_name) }}" class="{{ $input }}"></div>
+                <x-signing-time-input name="accountant_signed_at" signatory="Accountant" :value="$po?->accountant_signed_at" :input-class="$input" />
+            </div>
+            <x-signing-time-input name="supplier_signed_at" signatory="Supplier" :value="$po?->supplier_signed_at" :input-class="$input" />
         </div>
     </section>
 
@@ -144,5 +151,3 @@
     </div>
 </form>
 <x-discard-dialog />
-
-<x-document-edit-logs :document="$po" />

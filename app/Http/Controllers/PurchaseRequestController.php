@@ -7,6 +7,8 @@ use App\Enums\LineType;
 use App\Enums\Role;
 use App\Http\Requests\StorePurchaseRequestRequest;
 use App\Models\PurchaseRequest;
+use App\Support\DocumentNavigation;
+use App\Support\PurchaseRequestActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +19,7 @@ class PurchaseRequestController extends Controller
         'pr_date', 'entity_name', 'fund_cluster', 'office_section',
         'responsibility_center_code', 'purpose', 'end_user',
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position',
+        'requested_by_signed_at', 'certified_funds_available_signed_at', 'approved_by_signed_at',
     ];
 
     public function index(Request $request)
@@ -27,6 +30,7 @@ class PurchaseRequestController extends Controller
                 'rfqs.twgReport.abstractOfQuotation.purchaseOrder',
                 'rfqs.twgReport.abstractOfQuotation.jobOrder',
             ])->withCount(['items', 'rfqs'])
+            ->withExists(['items as has_lots' => fn ($query) => $query->where('line_type', LineType::LotHeader->value)])
             ->whereNull('group_id') // grouped PRs are shown inside their group PR
             ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
                 ->where('pr_no', 'like', '%'.$search.'%')
@@ -34,14 +38,18 @@ class PurchaseRequestController extends Controller
                 ->orWhere('office_section', 'like', '%'.$search.'%')))
             ->latest('pr_date')->latest('id')->paginate(15)->appends(['q' => $search]);
 
-        $purchaseRequests->getCollection()
-            ->where('is_group', true)
-            ->load(['items.sourceItem.purchaseRequest:id,pr_no']);
+        $lotsByRequest = $purchaseRequests->getCollection()
+            ->where('has_lots', true)
+            ->load(['items.sourceItem.purchaseRequest:id,pr_no'])
+            ->mapWithKeys(fn (PurchaseRequest $pr) => [$pr->id => $pr->lots()]);
 
         $list = array_filter(['q' => $search, 'page' => $purchaseRequests->currentPage() > 1 ? $purchaseRequests->currentPage() : null], fn ($value) => $value !== '' && $value !== null);
         $request->session()->put('purchase_request_list', $list);
 
-        return view('purchase-requests.index', compact('purchaseRequests', 'search', 'list'));
+        $canViewLogs = PurchaseRequestActivity::canView($request->user());
+        $latestUpdates = $canViewLogs ? PurchaseRequestActivity::latestForList($purchaseRequests->getCollection(), $lotsByRequest) : [];
+
+        return view('purchase-requests.index', compact('purchaseRequests', 'search', 'list', 'canViewLogs', 'latestUpdates', 'lotsByRequest'));
     }
 
     public function create()
@@ -88,14 +96,10 @@ class PurchaseRequestController extends Controller
             ]),
         ]);
 
-        $list = array_filter([
-            'q' => $request->string('q')->substr(0, 100)->toString(),
-            'page' => max(1, $request->integer('page', 1)),
-        ], fn ($value) => $value !== '' && $value !== 1);
-
         return view('purchase-requests.show', [
             'pr' => $purchaseRequest,
-            'list' => $list ?: $request->session()->get('purchase_request_list', []),
+            'list' => DocumentNavigation::listContext($request),
+            'canViewLogs' => PurchaseRequestActivity::canView($request->user()),
         ]);
     }
 

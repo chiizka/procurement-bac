@@ -44,4 +44,39 @@ class PurchaseRequestSignatoriesTest extends TestCase
         $this->assertSame('End User', $pr->end_user);
         $this->get('/purchase-requests/'.$pr->id.'/print')->assertOk()->assertDontSee('Requester')->assertDontSee('Director');
     }
+
+    public function test_signing_times_are_validated_preserved_and_audited(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
+        $data = [
+            'action' => 'draft', 'pr_no' => 'TEST-SIGN-TIME', 'pr_date' => '2026-11-23',
+            'entity_name' => 'DOLE RO5', 'office_section' => 'BAC', 'purpose' => 'Supplies',
+            'requested_by_signed_at' => '2026-11-23T08:05',
+            'certified_funds_available_signed_at' => '2026-11-23T10:20',
+            'approved_by_signed_at' => '2026-11-24T14:30',
+        ];
+
+        $this->post(route('purchase-requests.store'), $data)->assertSessionHasNoErrors();
+        $pr = PurchaseRequest::where('pr_no', $data['pr_no'])->firstOrFail();
+        $edit = $this->get(route('purchase-requests.edit', $pr))->assertOk();
+        foreach (PurchaseRequest::SIGNATORY_ROLES as $role => $label) {
+            $field = $role.'_signed_at';
+            $this->assertSame($data[$field], $pr->$field->format('Y-m-d\TH:i'));
+            $edit->assertSee('value="'.$data[$field].'"', false);
+        }
+        $this->get(route('purchase-requests.show', $pr))->assertOk()->assertSee('Nov 24, 2026 2:30 PM PHT');
+
+        $this->put(route('purchase-requests.update', $pr), array_replace($data, ['approved_by_signed_at' => '2026-02-30T14:30']))
+            ->assertSessionHasErrors('approved_by_signed_at');
+
+        $this->put(route('purchase-requests.update', $pr), array_replace($data, [
+            'requested_by_signed_at' => '2026-11-23T08:45',
+            'approved_by_signed_at' => '',
+        ]))->assertSessionHasNoErrors();
+        $pr->refresh();
+        $this->assertSame('08:45', $pr->requested_by_signed_at->format('H:i'));
+        $this->assertNull($pr->approved_by_signed_at);
+        $this->get(route('purchase-requests.logs', $pr))->assertOk()
+            ->assertSee('Requested By Signed At')->assertSee('2026-11-23 08:45:00');
+    }
 }

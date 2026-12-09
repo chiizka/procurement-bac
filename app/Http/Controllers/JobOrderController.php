@@ -193,6 +193,9 @@ class JobOrderController extends Controller
             'approver_name' => ['nullable', 'string', 'max:255'],
             'approver_position' => ['nullable', 'string', 'max:255'],
             'accountant_name' => ['nullable', 'string', 'max:255'],
+            'approver_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'accountant_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'supplier_signed_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
         ]);
         unset($data['action']);
 

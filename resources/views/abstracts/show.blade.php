@@ -13,6 +13,22 @@
             @endif
         </div>
         <div class="overflow-x-auto rounded-lg bg-white p-4 shadow-sm">@include('abstracts._paper')</div>
+        @php
+            $signedBy = collect($abstract->signatories ?? [])->filter(fn ($row) => filled($row['signed_at'] ?? null));
+        @endphp
+        @if ($signedBy->isNotEmpty() || $abstract->hope_signed_at)
+            <section class="rounded-lg bg-white p-6 text-sm shadow-sm">
+                <h3 class="font-semibold text-gray-900">Signing dates and times</h3>
+                <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+                    @foreach ($signedBy as $row)
+                        <div><dt>{{ ($row['name'] ?? null) ?: 'BAC signatory' }}</dt><dd><x-signed-at :value="$row['signed_at']" /></dd></div>
+                    @endforeach
+                    @if ($abstract->hope_signed_at)
+                        <div><dt>Head of the Procuring Entity</dt><dd><x-signed-at :value="$abstract->hope_signed_at" /></dd></div>
+                    @endif
+                </dl>
+            </section>
+        @endif
         <x-document-edit-logs :document="$abstract" />
     </div></div>
 </x-app-layout>

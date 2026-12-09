@@ -51,16 +51,22 @@
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
                         <tr>
                             <th class="px-4 py-3">PR No.</th>
-                            <th class="px-4 py-3">Date</th>
+                            <th class="px-4 py-3">PR date</th>
                             <th class="px-4 py-3">Office / Section</th>
                             <th class="px-4 py-3">Purpose</th>
                             <th class="px-4 py-3 text-right">Total</th>
                             <th class="px-4 py-3">Status</th>
+                            @if ($canViewLogs)
+                                <th class="px-4 py-3">Latest updates</th>
+                            @endif
                             <th class="px-4 py-3"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach ($purchaseRequests as $pr)
+                            @php
+                                $lots = $lotsByRequest->get($pr->id, collect());
+                            @endphp
                             <tr>
                                 <td class="px-4 py-3 font-medium text-gray-900">
                                     {{ $pr->pr_no }}
@@ -77,18 +83,28 @@
                                         @include('purchase-requests._request-status')
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">Documents</a>
-                                    @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
-                                        <a href="{{ route('purchase-requests.edit', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Edit</a>
-                                        <a href="{{ route('purchase-requests.logs', $pr) }}" class="ml-3 text-indigo-600 hover:underline">Logs</a>
-                                    @endif
+                                @if ($canViewLogs)
+                                    <td class="w-44 max-w-56 px-4 py-3">
+                                        @if ($lots->isEmpty())
+                                            @include('purchase-requests._latest-update', ['event' => $latestUpdates[$pr->id]['request']])
+                                        @endif
+                                    </td>
+                                @endif
+                                <td class="px-4 py-3">
+                                    <div class="flex flex-wrap justify-end gap-x-3 gap-y-2 whitespace-nowrap">
+                                        <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">Documents</a>
+                                        @if (auth()->user()->hasRole(\App\Enums\Role::Bac, \App\Enums\Role::Admin))
+                                            <a href="{{ route('purchase-requests.edit', $pr) }}" class="text-indigo-600 hover:underline">Edit</a>
+                                        @endif
+                                        @if ($canViewLogs)
+                                            <a href="{{ \App\Support\DocumentNavigation::logsUrl($pr, $list) }}" class="text-indigo-600 hover:underline">View logs</a>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
 
-                            {{-- Lots of a group PR, one indented row each --}}
-                            @if ($pr->is_group)
-                                @foreach ($pr->lots() as $lot)
+                            {{-- Show lot activity in the indented rows. --}}
+                            @foreach ($lots as $lot)
                                     <tr class="bg-gray-50 text-xs text-gray-700">
                                         <td class="py-2 pl-10 pr-4 font-medium">
                                             @php
@@ -108,10 +124,14 @@
                                                 @include('purchase-requests._progress', ['rfqs' => $lotRfqs])
                                             </div>
                                         </td>
+                                        @if ($canViewLogs)
+                                            <td class="w-44 max-w-56 px-4 py-3">
+                                                @include('purchase-requests._latest-update', ['event' => $latestUpdates[$pr->id]['lots'][$lot['item_ids'][0]] ?? null])
+                                            </td>
+                                        @endif
                                         <td></td>
                                     </tr>
-                                @endforeach
-                            @endif
+                            @endforeach
                         @endforeach
                     </tbody>
                 </table>

@@ -16,6 +16,7 @@
             @endif
         </div>
         <div class="overflow-x-auto rounded-lg bg-white p-4 shadow-sm">@include('job-orders._paper')</div>
+        <x-order-signing-times :order="$jo" approver="Approved by" />
         <x-document-edit-logs :document="$jo" />
     </div></div>
 </x-app-layout>

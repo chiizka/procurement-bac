@@ -19,6 +19,7 @@ class PurchaseOrder extends Model
         'procurement_mode', 'place_of_delivery', 'delivery_term', 'date_of_delivery', 'payment_term',
         'warranty_security', 'deductions', 'total_amount', 'deductions_total', 'amount_due',
         'approver_name', 'approver_position', 'accountant_name',
+        'approver_signed_at', 'accountant_signed_at', 'supplier_signed_at',
         'status', 'created_by', 'updated_by',
     ];
 
@@ -26,6 +27,9 @@ class PurchaseOrder extends Model
     {
         return [
             'po_date' => 'date',
+            'approver_signed_at' => 'datetime:Y-m-d H:i:s',
+            'accountant_signed_at' => 'datetime:Y-m-d H:i:s',
+            'supplier_signed_at' => 'datetime:Y-m-d H:i:s',
             'deductions' => 'array',
             'total_amount' => 'decimal:2',
             'deductions_total' => 'decimal:2',

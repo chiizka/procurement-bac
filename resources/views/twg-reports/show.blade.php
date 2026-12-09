@@ -122,8 +122,9 @@
                         <div>
                             <p class="text-gray-500">{{ $label }}:</p>
                             @foreach ($twg->signatoriesIn($group) as $sg)
-                                <p class="mt-2 font-semibold">{{ $sg['name'] }}</p>
+                                <p class="mt-2 font-semibold">{{ $sg['name'] ?? '' }}</p>
                                 <p class="text-gray-600">{{ $sg['position'] ?? '' }}</p>
+                                <x-signed-at :value="$sg['signed_at'] ?? null" class="block text-gray-600" />
                             @endforeach
                         </div>
                     @endforeach

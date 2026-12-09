@@ -32,7 +32,10 @@
                     <div><dt class="text-gray-500">Lot</dt><dd>{{ $rfq->lot_label ?: '—' }}</dd></div>
                     <div><dt class="text-gray-500">PR No.</dt><dd>{{ $rfq->purchaseRequest->pr_no }}</dd></div>
                     <div><dt class="text-gray-500">End User</dt><dd>{{ $rfq->purchaseRequest->end_user ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500">BAC Chairperson</dt><dd>{{ $rfq->bac_chairperson ?: '—' }}</dd></div>
+                    <div>
+                        <dt class="text-gray-500">BAC Chairperson</dt>
+                        <dd>{{ $rfq->bac_chairperson ?: '—' }}<x-signed-at :value="$rfq->bac_chairperson_signed_at" class="block text-gray-600" /></dd>
+                    </div>
                     <div><dt class="text-gray-500">Contract Duration</dt><dd>{{ $rfq->contract_duration ?: '—' }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-gray-500">Delivery Area</dt><dd>{{ $rfq->delivery_area ?: '—' }}</dd></div>
                     <div class="sm:col-span-3"><dt class="text-gray-500">Purpose / Project title</dt><dd class="whitespace-pre-line">{{ $rfq->purpose }}</dd></div>

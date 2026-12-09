@@ -2,6 +2,7 @@
     $input = 'block w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500';
     $locked = $abstract?->status === \App\Enums\DocStatus::Created;
     $evaluations = old('evaluations', $abstract?->evaluations ?? []);
+    $lastSignatories = isset($lastSignatories) ? array_map(fn ($row) => \Illuminate\Support\Arr::except($row, ['signed_at']), $lastSignatories) : null;
     $signatories = old('signatories', $abstract?->signatories ?? $lastSignatories ?? [
         ['name' => '', 'position' => '', 'role' => 'member'],
         ['name' => '', 'position' => '', 'role' => 'member'],
@@ -87,14 +88,38 @@
         <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-semibold text-gray-900">Resolved by &mdash; BAC signatories</h3><button type="button" @click="signatories.push({name: '', position: '', role: 'member'})" class="rounded-md border px-3 py-2 text-sm hover:bg-gray-50">+ Signatory</button></div>
         <p class="mt-2 text-sm text-gray-500">Members and vice-chairperson print in two columns. The chairperson prints centered below them.</p>
         <div class="mt-4 space-y-3"><template x-for="(signatory, index) in signatories" :key="index">
-            <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-12">
-                <select :name="`signatories[${index}][role]`" x-model="signatory.role" aria-label="BAC role" class="{{ $input }} sm:col-span-3"><option value="member">BAC Member</option><option value="vice_chairperson">BAC Vice-Chairperson</option><option value="chairperson">BAC Chairperson</option></select>
-                <input :name="`signatories[${index}][name]`" x-model="signatory.name" aria-label="BAC signatory name" placeholder="Full name" maxlength="255" class="{{ $input }} sm:col-span-4">
-                <input :name="`signatories[${index}][position]`" x-model="signatory.position" aria-label="BAC signatory position" placeholder="Position" maxlength="255" class="{{ $input }} sm:col-span-4">
-                <button type="button" @click="signatories.splice(index, 1)" class="min-h-10 text-sm text-red-600 hover:underline sm:col-span-1">Remove</button>
+            <div class="grid grid-cols-1 gap-3 border-t border-gray-200 pt-4 first-of-type:border-t-0 first-of-type:pt-0 sm:grid-cols-2 lg:grid-cols-[minmax(9rem,1fr)_minmax(0,1.35fr)_minmax(0,1fr)_minmax(13rem,1.15fr)_auto] lg:items-end">
+                <label class="block min-w-0 text-sm font-medium text-gray-700">
+                    BAC role
+                    <select :name="`signatories[${index}][role]`" x-model="signatory.role" class="{{ $input }} mt-1 h-10 min-w-0">
+                        <option value="member">BAC Member</option>
+                        <option value="vice_chairperson">BAC Vice-Chairperson</option>
+                        <option value="chairperson">BAC Chairperson</option>
+                    </select>
+                </label>
+                <label class="block min-w-0 text-sm font-medium text-gray-700">
+                    Full name
+                    <input :name="`signatories[${index}][name]`" x-model="signatory.name" placeholder="Full name" maxlength="255" class="{{ $input }} mt-1 h-10 min-w-0">
+                </label>
+                <label class="block min-w-0 text-sm font-medium text-gray-700">
+                    Position
+                    <input :name="`signatories[${index}][position]`" x-model="signatory.position" placeholder="Position" maxlength="255" class="{{ $input }} mt-1 h-10 min-w-0">
+                </label>
+                <label class="block min-w-0 text-sm font-medium text-gray-700">
+                    Date and time signed (PHT)<span class="sr-only" x-text="' for signatory ' + (index + 1)"></span>
+                    <input type="datetime-local" :name="`signatories[${index}][signed_at]`" x-model="signatory.signed_at" class="{{ $input }} mt-1 h-10 min-w-0">
+                </label>
+                <button type="button" @click="signatories.splice(index, 1)" class="min-h-10 justify-self-end px-2 text-sm text-red-600 hover:underline sm:col-span-2 lg:col-span-1">Remove</button>
             </div>
         </template></div>
-        <label for="hope_name" class="mt-6 mb-1 block text-sm font-medium">Head of the Procuring Entity</label><input id="hope_name" name="hope_name" maxlength="255" value="{{ old('hope_name', $abstract?->hope_name ?? $lastHope) }}" class="{{ $input }} sm:max-w-md">
+        <div class="mt-6 grid grid-cols-1 gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2 sm:items-end">
+            <div class="min-w-0">
+                <label for="hope_name" class="mb-1 block text-sm font-medium">Head of the Procuring Entity</label>
+                <input id="hope_name" name="hope_name" maxlength="255" value="{{ old('hope_name', $abstract?->hope_name ?? $lastHope) }}" class="{{ $input }} h-10">
+            </div>
+            <x-signing-time-input name="hope_signed_at" signatory="Head of the Procuring Entity"
+                                  :value="$abstract?->hope_signed_at" :input-class="$input.' h-10'" />
+        </div>
         <p class="mt-2 text-sm text-gray-500">Approved / Disapproved / Others stays blank for signing on paper.</p>
     </section>
     <div class="flex flex-wrap items-center gap-3">
@@ -104,5 +129,3 @@
     </div>
 </form>
 <x-discard-dialog />
-
-<x-document-edit-logs :document="$abstract" />
