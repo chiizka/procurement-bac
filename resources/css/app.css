@@ -8,6 +8,10 @@
 .workspace-skip:focus { top:1rem; }
 .workspace-nav { color:#e0e7ff; }
 .workspace-nav > div > div:first-child { min-height:5rem; }
+@media screen {
+    html:has(.workspace-nav--sticky) { scroll-padding-top:5rem; }
+    .workspace-nav--sticky { position:sticky; top:0; z-index:30; }
+}
 .workspace-nav a { transition:background-color 150ms,color 150ms; }
 .workspace-nav a.border-b-2 { color:#c7d2fe; border-color:transparent; padding-inline:.75rem; }
 .workspace-nav a.border-b-2:hover { color:white; background:#ffffff0a; }

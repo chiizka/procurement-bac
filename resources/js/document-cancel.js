@@ -7,18 +7,27 @@ export function guardDocumentCancel() {
     const initial = snapshot();
     let cancelLink;
 
-    for (const link of document.querySelectorAll('[data-document-cancel]')) {
+    for (const link of document.querySelectorAll('[data-document-cancel], .workspace-nav a[href]')) {
         link.addEventListener('click', (event) => {
-            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+                event.shiftKey || event.altKey || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
             if (snapshot() === initial) return;
 
             event.preventDefault();
+            if (link.closest('.workspace-nav')) event.stopImmediatePropagation();
             cancelLink = link;
             dialog.showModal();
-        });
+        }, { capture: true });
     }
 
     dialog.querySelector('[data-keep-editing]').addEventListener('click', () => dialog.close());
-    dialog.querySelector('[data-discard-changes]').addEventListener('click', () => window.location.assign(cancelLink.href));
+    dialog.querySelector('[data-discard-changes]').addEventListener('click', () => {
+        const navigationForm = cancelLink.closest('.workspace-nav') && cancelLink.closest('form');
+        if (navigationForm) {
+            navigationForm.requestSubmit();
+        } else {
+            window.location.assign(cancelLink.href);
+        }
+    });
     dialog.addEventListener('close', () => cancelLink?.focus());
 }

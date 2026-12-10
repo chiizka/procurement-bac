@@ -1,4 +1,7 @@
-<nav x-data="{ open: false }" class="workspace-nav bg-gradient-to-br from-indigo-900 via-indigo-800 to-gray-900">
+<nav x-data="{ open: false }" @class([
+    'workspace-nav bg-gradient-to-br from-indigo-900 via-indigo-800 to-gray-900',
+    'workspace-nav--sticky' => ! request()->routeIs('*.print'),
+])>
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
