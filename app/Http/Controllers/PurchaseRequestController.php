@@ -12,9 +12,11 @@ use App\Support\DocumentItems;
 use App\Support\DocumentNavigation;
 use App\Support\PrChanges;
 use App\Support\PurchaseRequestActivity;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseRequestController extends Controller
 {
@@ -132,12 +134,25 @@ class PurchaseRequestController extends Controller
             ? PrChanges::diff($purchaseRequest->review_snapshot, $purchaseRequest)
             : null;
 
-        return view('purchase-requests.show', [
+        $isFragment = $request->header('X-Purchase-Request-Overview') === 'fragment';
+        $data = [
             'changes' => $changes,
             'pr' => $purchaseRequest,
             'list' => DocumentNavigation::listContext($request),
             'canViewLogs' => PurchaseRequestActivity::canView($request->user()),
-        ]);
+            'overviewTitle' => ! $request->user()->isEndUser() && filled($purchaseRequest->pr_no)
+                ? 'PR '.$purchaseRequest->pr_no
+                : $purchaseRequest->label(),
+            'isFragment' => $isFragment,
+        ];
+
+        if ($isFragment) {
+            return response()->view('purchase-requests._overview', $data, 200, [
+                'Cache-Control' => 'private, no-store',
+            ]);
+        }
+
+        return view('purchase-requests.show', $data);
     }
 
     public function printPreview(PurchaseRequest $purchaseRequest)
@@ -236,7 +251,7 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => null,   // the changes have been reviewed
         ]);
 
-        return back()->with('status', blank($purchaseRequest->pr_no)
+        return $this->reviewReturn($request, $purchaseRequest)->with('status', blank($purchaseRequest->pr_no)
             ? 'PR accepted. Click Edit to add a PR No. before making RFQs.'
             : 'PR accepted.');
     }
@@ -252,7 +267,15 @@ class PurchaseRequestController extends Controller
             'This PR cannot be reopened.'
         );
 
-        $data = $request->validate(['reopen_note' => ['nullable', 'string', 'max:2000']]);
+        try {
+            $data = $request->validate(['reopen_note' => ['nullable', 'string', 'max:2000']]);
+        } catch (ValidationException $exception) {
+            if ($request->boolean('from_documents')) {
+                $exception->redirectTo($this->reviewReturn($request, $purchaseRequest)->getTargetUrl());
+            }
+
+            throw $exception;
+        }
 
         $this->transition($request, $purchaseRequest, [
             'status' => DocStatus::Reopened,
@@ -261,7 +284,7 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => PrChanges::snapshot($purchaseRequest), // the "before" for the changes view
         ]);
 
-        return back()->with('status', 'The end user can edit this PR again.');
+        return $this->reviewReturn($request, $purchaseRequest)->with('status', 'The end user can edit this PR again.');
     }
 
     /** BAC: take back "Allow editing". */
@@ -281,7 +304,7 @@ class PurchaseRequestController extends Controller
                 'reopen_note' => null,
             ]);
 
-            return back()->with('status', 'Editing closed. The end user had already made changes, so review them below.');
+            return $this->reviewReturn($request, $purchaseRequest)->with('status', 'Editing closed. The end user had already made changes, so review them below.');
         }
 
         $this->transition($request, $purchaseRequest, [
@@ -291,7 +314,19 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => null,
         ]);
 
-        return back()->with('status', 'Editing cancelled. The PR is back to how it was.');
+        return $this->reviewReturn($request, $purchaseRequest)->with('status', 'Editing cancelled. The PR is back to how it was.');
+    }
+
+    private function reviewReturn(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
+    {
+        if ($request->boolean('from_documents')) {
+            return redirect()->route('purchase-requests.show', [
+                'purchase_request' => $purchaseRequest,
+                ...DocumentNavigation::listContext($request),
+            ]);
+        }
+
+        return back();
     }
 
     /** Apply a state change and write it to the audit log. */

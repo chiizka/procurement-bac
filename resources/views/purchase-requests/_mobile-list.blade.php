@@ -32,7 +32,7 @@
                 </div>
             @endif
             <div class="mt-3 flex flex-wrap gap-2">
-                <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="inline-flex min-h-11 items-center rounded-lg bg-indigo-50 px-4 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">{{ $isEndUser ? 'View' : 'Documents' }}<span class="sr-only"> {{ $isEndUser ? $pr->label() : 'PR '.$pr->pr_no }}</span></a>
+                <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="inline-flex min-h-11 items-center rounded-lg bg-indigo-50 px-4 text-sm font-semibold text-indigo-700 hover:bg-indigo-100" @unless ($isEndUser) data-pr-documents aria-haspopup="dialog" @endunless>{{ $isEndUser ? 'View' : 'Documents' }}<span class="sr-only"> {{ $isEndUser ? $pr->label() : 'PR '.$pr->pr_no }}</span></a>
                 @can('update', $pr)
                     <a href="{{ route('purchase-requests.edit', $pr) }}" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50">Edit<span class="sr-only"> {{ $isEndUser ? $pr->label() : 'PR '.$pr->pr_no }}</span></a>
                 @endcan

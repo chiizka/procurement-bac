@@ -81,6 +81,37 @@ class PurchaseRequestOverviewTest extends TestCase
         $this->get(route('rfqs.edit', $rfq))->assertOk();
     }
 
+    public function test_documents_fragment_shares_overview_permissions_and_keeps_review_return_context(): void
+    {
+        $pr = $this->pr();
+        $list = ['q' => 'Office', 'page' => 2];
+        $overview = route('purchase-requests.show', ['purchase_request' => $pr, ...$list]);
+        $fragmentHeader = ['X-Purchase-Request-Overview' => 'fragment'];
+        $reopen = route('purchase-requests.reopen', ['purchaseRequest' => $pr, 'from_documents' => 1, ...$list]);
+
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]))
+            ->get($overview, $fragmentHeader)
+            ->assertOk()
+            ->assertSee('data-pr-overview', false)
+            ->assertSee('Allow editing')
+            ->assertSee(e($reopen), false)
+            ->assertDontSee('<!DOCTYPE html>', false);
+
+        $this->from(route('purchase-requests.index', $list))
+            ->post($reopen, ['reopen_note' => str_repeat('a', 2001)])
+            ->assertRedirect($overview)
+            ->assertSessionHasErrors('reopen_note');
+
+        $this->from(route('purchase-requests.index', $list))
+            ->post($reopen, ['reopen_note' => 'Please review the quantities.'])
+            ->assertRedirect($overview)
+            ->assertSessionHas('status', 'The end user can edit this PR again.');
+
+        $this->actingAs(User::factory()->create(['role' => Role::EndUser]))
+            ->get($overview, $fragmentHeader)
+            ->assertForbidden();
+    }
+
     public function test_drafts_and_group_members_do_not_offer_ineligible_creation(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::Bac]));

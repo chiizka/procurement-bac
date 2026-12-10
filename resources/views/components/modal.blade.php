@@ -1,7 +1,8 @@
 @props([
     'name',
     'show' => false,
-    'maxWidth' => '2xl'
+    'maxWidth' => '2xl',
+    'native' => false,
 ])
 
 @php
@@ -11,9 +12,15 @@ $maxWidth = [
     'lg' => 'sm:max-w-lg',
     'xl' => 'sm:max-w-xl',
     '2xl' => 'sm:max-w-2xl',
+    '5xl' => 'sm:max-w-5xl',
 ][$maxWidth];
 @endphp
 
+@if ($native)
+    <dialog id="{{ $name }}" {{ $attributes->class(['m-auto overflow-hidden rounded-lg bg-white p-0 shadow-xl', $maxWidth]) }}>
+        {{ $slot }}
+    </dialog>
+@else
 <div
     x-data="{
         show: @js($show),
@@ -76,3 +83,4 @@ $maxWidth = [
         {{ $slot }}
     </div>
 </div>
+@endif

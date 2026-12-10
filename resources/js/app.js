@@ -2,11 +2,13 @@ import './bootstrap';
 
 import Alpine from 'alpinejs';
 import { guardDocumentCancel } from './document-cancel';
+import { initPurchaseRequestDocuments } from './purchase-request-documents';
 
 window.Alpine = Alpine;
 
 Alpine.start();
 Alpine.nextTick(guardDocumentCancel);
+initPurchaseRequestDocuments();
 
 // Ask before a document number (PR / RFQ / TWG / Abstract) is changed.
 // Capture mode runs this before the form's own "saving" handler, so cancelling

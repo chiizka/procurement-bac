@@ -53,3 +53,13 @@
 
 .workspace-content form [aria-invalid=true] { border-color:#f87171; }
 .workspace-content form [aria-invalid=true]:focus { border-color:#ef4444; --tw-ring-color:#ef4444; }
+
+#documents-heading, [id^="rfq-"], [id^="lot-"] { scroll-margin-top: 1rem; }
+html:has(.pr-documents-dialog[open]) { overflow: hidden; }
+.pr-documents-dialog::backdrop { background: rgb(17 24 39 / 55%); }
+.pr-document-actions { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: .75rem; width: 21rem; max-width: 100%; }
+.pr-document-actions > a[target] { width: 100%; }
+.pr-document-actions > a:not([target]) { justify-self: start; }
+.pr-document-actions > :only-child:not([target]) { grid-column: 2; }
+.pr-document-actions > span { line-height: 1.4; }
+@media (max-width: 639px) { .pr-document-actions { width: 100%; grid-template-columns: 7.5rem minmax(0, 1fr); } }
