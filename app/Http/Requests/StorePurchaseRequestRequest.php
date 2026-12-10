@@ -60,6 +60,9 @@ class StorePurchaseRequestRequest extends FormRequest
             'items.*.description' => ['required', 'string'],
             'items.*.quantity' => ['nullable', 'numeric', 'min:0'],
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
-        ];
+            'pr_no' => $this->user()->isEndUser()
+                ? ['exclude']
+                : ['nullable', 'string', 'max:50', Rule::unique('purchase_requests', 'pr_no')->ignore($pr?->id)],
+                    ];
     }
 }

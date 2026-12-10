@@ -70,7 +70,11 @@
 
                 @if ($canWrite)
                     <div class="mt-5 space-y-5 border-t border-gray-200 pt-5">
-                        @if (! $pr->is_group && in_array($pr->status, [\App\Enums\DocStatus::Submitted, \App\Enums\DocStatus::Reopened], true))
+                        @if ($changes)
+                            @include('purchase-requests._changes', ['changes' => $changes, 'pr' => $pr])
+                        @endif
+
+                        @if (! $pr->is_group && $pr->status === \App\Enums\DocStatus::Submitted)
                             <form method="POST" action="{{ route('purchase-requests.accept', $pr) }}">
                                 @csrf
                                 <button class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Accept</button>
@@ -86,16 +90,17 @@
                             </form>
                         @endif
 
-                        <form method="POST" action="{{ route('purchase-requests.number', $pr) }}" class="flex flex-wrap items-end gap-3">
-                            @csrf @method('PATCH')
-                            <div>
-                                <label for="pr_no" class="block text-sm font-medium text-gray-700">PR No.</label>
-                                <input id="pr_no" name="pr_no" value="{{ old('pr_no', $pr->pr_no) }}" data-original="{{ $pr->pr_no }}" maxlength="50" placeholder="2026-11-1278"
-                                       class="mt-1 block rounded-lg border-gray-300 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                <x-input-error :messages="$errors->get('pr_no')" class="mt-2" />
-                            </div>
-                            <button class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Save PR No.</button>
-                        </form>
+                        @if (! $pr->is_group && $pr->status === \App\Enums\DocStatus::Reopened)
+                            <form method="POST" action="{{ route('purchase-requests.cancel-reopen', $pr) }}" onsubmit="return confirm('Close editing for the end user?')" class="space-y-2">
+                                @csrf
+                                <p class="text-sm text-gray-600">The end user can edit this PR right now.</p>
+                                <button class="rounded-md border border-amber-300 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">Cancel editing</button>
+                            </form>
+                        @endif
+
+                        @if (! $pr->is_group && blank($pr->pr_no))
+                            <p class="text-sm text-gray-500">Click Edit on the Purchase Request row and add a PR No. to start RFQs.</p>
+                        @endif
                     </div>
                 @endif
             </section>
@@ -205,7 +210,7 @@
                             <h4 class="font-semibold text-gray-900">Lot documents</h4>
                             <p class="mt-1 text-sm text-gray-500">Coverage: {{ $cov['covered'] }} of {{ $cov['total'] }} PR items are on an RFQ.</p>
                             @if ($canWrite && $isCreatedPr && blank($pr->pr_no))
-                                <p class="mt-1 text-sm text-amber-700">Assign a PR No. above to start RFQs.</p>
+                                <p class="mt-1 text-sm text-amber-700">Click Edit on the Purchase Request row and add a PR No. to start RFQs.</p>
                             @endif
                         </div>
                         @if ($canCreateRfq && $pr->rfqs->isNotEmpty())

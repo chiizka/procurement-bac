@@ -4,21 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Enums\DocStatus;
 use App\Enums\LineType;
+use App\Enums\Role;
 use App\Http\Requests\StorePurchaseRequestRequest;
 use App\Models\PurchaseRequest;
 use App\Support\DocumentAudit;
 use App\Support\DocumentItems;
 use App\Support\DocumentNavigation;
+use App\Support\PrChanges;
 use App\Support\PurchaseRequestActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class PurchaseRequestController extends Controller
 {
     private const HEADER_FIELDS = [
-        'title', 'pr_date', 'entity_name', 'fund_cluster', 'office_section',
+        // pr_no is only sent by BAC/Admin (the request class drops it for end users)
+        'pr_no', 'title', 'pr_date', 'entity_name', 'fund_cluster', 'office_section',
         'responsibility_center_code', 'purpose', 'end_user',
         'requested_by', 'approved_by', 'requested_by_position', 'certified_funds_available', 'certified_funds_available_position', 'approved_by_position',
         'requested_by_signed_at', 'certified_funds_available_signed_at', 'approved_by_signed_at',
@@ -125,7 +127,13 @@ class PurchaseRequestController extends Controller
             ]),
         ]);
 
+        // Before/after view for BAC: what changed since BAC sent the PR back for editing.
+        $changes = ($request->user()->hasRole(Role::Bac, Role::Admin) && $purchaseRequest->review_snapshot)
+            ? PrChanges::diff($purchaseRequest->review_snapshot, $purchaseRequest)
+            : null;
+
         return view('purchase-requests.show', [
+            'changes' => $changes,
             'pr' => $purchaseRequest,
             'list' => DocumentNavigation::listContext($request),
             'canViewLogs' => PurchaseRequestActivity::canView($request->user()),
@@ -217,20 +225,20 @@ class PurchaseRequestController extends Controller
     public function accept(Request $request, PurchaseRequest $purchaseRequest)
     {
         Gate::authorize('review', $purchaseRequest);
-        abort_unless(
-            in_array($purchaseRequest->status, [DocStatus::Submitted, DocStatus::Reopened], true),
-            403,
-            'Only a submitted or reopened PR can be accepted.'
-        );
+        abort_unless($purchaseRequest->status === DocStatus::Submitted, 403, 'Only a submitted PR can be accepted.');
 
         $this->transition($request, $purchaseRequest, [
             'status' => DocStatus::Created,
             'accepted_at' => now(),
             'accepted_by' => $request->user()->id,
             'reopen_note' => null,
+            'reopened_from' => null,
+            'review_snapshot' => null,   // the changes have been reviewed
         ]);
 
-        return back()->with('status', 'PR accepted. Assign a PR No. before making RFQs.');
+        return back()->with('status', blank($purchaseRequest->pr_no)
+            ? 'PR accepted. Click Edit to add a PR No. before making RFQs.'
+            : 'PR accepted.');
     }
 
     /** BAC: give edit access back to the end user. */
@@ -249,24 +257,41 @@ class PurchaseRequestController extends Controller
         $this->transition($request, $purchaseRequest, [
             'status' => DocStatus::Reopened,
             'reopen_note' => $data['reopen_note'] ?? null,
+            'reopened_from' => $purchaseRequest->status->value,         // so Cancel can go back to it
+            'review_snapshot' => PrChanges::snapshot($purchaseRequest), // the "before" for the changes view
         ]);
 
         return back()->with('status', 'The end user can edit this PR again.');
     }
 
-    /** BAC: assign or change the PR No. (never locked). */
-    public function updateNumber(Request $request, PurchaseRequest $purchaseRequest)
+    /** BAC: take back "Allow editing". */
+    public function cancelReopen(Request $request, PurchaseRequest $purchaseRequest)
     {
         Gate::authorize('review', $purchaseRequest);
+        abort_unless($purchaseRequest->status === DocStatus::Reopened, 403, 'This PR is not open for editing.');
 
-        $data = $request->validate([
-            'pr_no' => ['required', 'string', 'max:50',
-                Rule::unique('purchase_requests', 'pr_no')->ignore($purchaseRequest->id)],
+        $changed = $purchaseRequest->review_snapshot
+            && PrChanges::diff($purchaseRequest->review_snapshot, $purchaseRequest)['any'];
+
+        if ($changed) {
+            // The end user already saved changes: send it back for review instead of dropping them silently.
+            $this->transition($request, $purchaseRequest, [
+                'status' => DocStatus::Submitted,
+                'submitted_at' => now(),
+                'reopen_note' => null,
+            ]);
+
+            return back()->with('status', 'Editing closed. The end user had already made changes, so review them below.');
+        }
+
+        $this->transition($request, $purchaseRequest, [
+            'status' => DocStatus::tryFrom((string) $purchaseRequest->reopened_from) ?? DocStatus::Created,
+            'reopen_note' => null,
+            'reopened_from' => null,
+            'review_snapshot' => null,
         ]);
 
-        $this->transition($request, $purchaseRequest, ['pr_no' => $data['pr_no']]);
-
-        return back()->with('status', 'PR No. saved.');
+        return back()->with('status', 'Editing cancelled. The PR is back to how it was.');
     }
 
     /** Apply a state change and write it to the audit log. */

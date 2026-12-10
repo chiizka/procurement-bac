@@ -35,7 +35,14 @@
     @endif
 
     <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-        <div class="md:col-span-3">
+        @unless ($isEndUser)
+            <div>
+                <label for="pr_no" class="block text-sm font-medium text-gray-700">PR No. <span class="text-gray-400">(optional)</span></label>
+                <input id="pr_no" type="text" name="pr_no" value="{{ old('pr_no', $pr?->pr_no) }}" data-original="{{ $pr?->pr_no }}" maxlength="50" class="{{ $input }}" @error('pr_no') aria-invalid="true" aria-describedby="pr_no-error" @enderror>
+                <x-input-error id="pr_no-error" :messages="$errors->get('pr_no')" class="mt-2" />
+            </div>
+        @endunless
+        <div class="{{ $isEndUser ? 'md:col-span-3' : 'md:col-span-2' }}">
             <label for="title" class="block text-sm font-medium text-gray-700">Short title <span class="text-gray-400">(optional)</span></label>
             <input id="title" type="text" name="title" value="{{ old('title', $pr?->title) }}" maxlength="255" class="{{ $input }}" placeholder="Fishing supplies for CSPO" @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>
             <x-input-error id="title-error" :messages="$errors->get('title')" class="mt-2" />

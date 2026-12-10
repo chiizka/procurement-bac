@@ -27,8 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/purchase-requests/{purchaseRequest}/submit', [PurchaseRequestController::class, 'submit'])->name('purchase-requests.submit');
     Route::post('/purchase-requests/{purchaseRequest}/accept', [PurchaseRequestController::class, 'accept'])->name('purchase-requests.accept');
     Route::post('/purchase-requests/{purchaseRequest}/reopen', [PurchaseRequestController::class, 'reopen'])->name('purchase-requests.reopen');
-    Route::patch('/purchase-requests/{purchaseRequest}/number', [PurchaseRequestController::class, 'updateNumber'])->name('purchase-requests.number');
     Route::resource('purchase-requests', PurchaseRequestController::class);
+    Route::post('/purchase-requests/{purchaseRequest}/cancel-reopen', [PurchaseRequestController::class, 'cancelReopen'])->name('purchase-requests.cancel-reopen');
 
     // Everything below: staff only (BAC, Admin, Procurement). End users get a 403.
     Route::middleware('staff')->group(function () {
