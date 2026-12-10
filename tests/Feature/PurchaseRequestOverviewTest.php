@@ -41,7 +41,7 @@ class PurchaseRequestOverviewTest extends TestCase
 
     public function test_dashboard_counts_group_lots_once_and_filters_to_the_next_stage(): void
     {
-        $this->actingAs(User::factory()->create(['role' => Role::Bac]));
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]));
         $group = $this->pr(['is_group' => true, 'total_amount' => 1000]);
         $this->pr(['group_id' => $group->id, 'total_amount' => 1000]);
         $this->pr(['status' => 'draft', 'total_amount' => 250]);

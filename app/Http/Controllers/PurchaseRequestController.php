@@ -224,7 +224,7 @@ class PurchaseRequestController extends Controller
         Gate::authorize('submit', $purchaseRequest);
 
         if ($purchaseRequest->items()->where('line_type', LineType::Item->value)->doesntExist()) {
-            return back()->withErrors(['submit' => 'Add at least one item before submitting.']);
+            return $this->overviewReturn($request, $purchaseRequest)->withErrors(['submit' => 'Add at least one item before submitting.']);
         }
 
         $this->transition($request, $purchaseRequest, [
@@ -233,7 +233,7 @@ class PurchaseRequestController extends Controller
             'reopen_note' => null,
         ]);
 
-        return back()->with('status', 'PR submitted to BAC.');
+        return $this->overviewReturn($request, $purchaseRequest)->with('status', 'PR submitted to BAC.');
     }
 
     /** BAC: accept. The PR No. is assigned separately. */
@@ -251,7 +251,7 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => null,   // the changes have been reviewed
         ]);
 
-        return $this->reviewReturn($request, $purchaseRequest)->with('status', blank($purchaseRequest->pr_no)
+        return $this->overviewReturn($request, $purchaseRequest)->with('status', blank($purchaseRequest->pr_no)
             ? 'PR accepted. Click Edit to add a PR No. before making RFQs.'
             : 'PR accepted.');
     }
@@ -271,7 +271,7 @@ class PurchaseRequestController extends Controller
             $data = $request->validate(['reopen_note' => ['nullable', 'string', 'max:2000']]);
         } catch (ValidationException $exception) {
             if ($request->boolean('from_documents')) {
-                $exception->redirectTo($this->reviewReturn($request, $purchaseRequest)->getTargetUrl());
+                $exception->redirectTo($this->overviewReturn($request, $purchaseRequest)->getTargetUrl());
             }
 
             throw $exception;
@@ -284,7 +284,7 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => PrChanges::snapshot($purchaseRequest), // the "before" for the changes view
         ]);
 
-        return $this->reviewReturn($request, $purchaseRequest)->with('status', 'The end user can edit this PR again.');
+        return $this->overviewReturn($request, $purchaseRequest)->with('status', 'The end user can edit this PR again.');
     }
 
     /** BAC: take back "Allow editing". */
@@ -304,7 +304,7 @@ class PurchaseRequestController extends Controller
                 'reopen_note' => null,
             ]);
 
-            return $this->reviewReturn($request, $purchaseRequest)->with('status', 'Editing closed. The end user had already made changes, so review them below.');
+            return $this->overviewReturn($request, $purchaseRequest)->with('status', 'Editing closed. The end user had already made changes, so review them below.');
         }
 
         $this->transition($request, $purchaseRequest, [
@@ -314,10 +314,10 @@ class PurchaseRequestController extends Controller
             'review_snapshot' => null,
         ]);
 
-        return $this->reviewReturn($request, $purchaseRequest)->with('status', 'Editing cancelled. The PR is back to how it was.');
+        return $this->overviewReturn($request, $purchaseRequest)->with('status', 'Editing cancelled. The PR is back to how it was.');
     }
 
-    private function reviewReturn(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
+    private function overviewReturn(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
     {
         if ($request->boolean('from_documents')) {
             return redirect()->route('purchase-requests.show', [

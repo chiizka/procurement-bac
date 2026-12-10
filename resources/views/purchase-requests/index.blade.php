@@ -107,7 +107,7 @@
                                   <div class="flex justify-end gap-1.5">
                                       <x-document-action :href="\App\Support\DocumentNavigation::url($pr, $list)"
                                           :label="$isEndUser ? 'View' : 'Documents'" icon-only color="indigo"
-                                          :data-pr-documents="$isEndUser ? null : true" :aria-haspopup="$isEndUser ? null : 'dialog'">
+                                          data-pr-documents aria-haspopup="dialog">
                                           <svg aria-hidden="true" class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h6"/>
                                           </svg>
@@ -168,7 +168,5 @@
             @endif
         </div>
     </div>
-    @unless ($isEndUser)
-        @include('purchase-requests._documents-modal')
-    @endunless
+    @include('purchase-requests._documents-modal')
 </x-app-layout>

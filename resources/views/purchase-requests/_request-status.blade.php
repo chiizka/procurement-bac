@@ -6,6 +6,6 @@
         Draft
     @endif
 </span>
-@unless ($pr->is_group)
+@if (! $pr->is_group && $lots->isEmpty())
     @include('purchase-requests._progress', ['rfqs' => $pr->rfqs])
-@endunless
+@endif

@@ -1,89 +1,222 @@
 <x-app-layout>
+    @php
+        $endUser = $user->isEndUser();
+        $shortcut = fn ($stage) => route('dashboard', $period + ['stage' => $stage]).'#worklist';
+        $requestsLink = [route('purchase-requests.index'), $endUser ? 'My purchase requests' : 'Open purchase requests', 'folder'];
+        $links = match ($user->role) {
+            \App\Enums\Role::Admin => [$requestsLink, [route('group-purchase-requests.create'), 'Group PRs', 'layers'], [route('activity-logs.index'), 'Activity Log', 'clock']],
+            \App\Enums\Role::Bac => [[$shortcut('Review'), 'Review submitted PRs', 'layers'], $requestsLink, [route('group-purchase-requests.create'), 'Group PRs', 'folder']],
+            \App\Enums\Role::Procurement => [$requestsLink, [$shortcut('PO/JO'), 'PO / JO worklist', 'layers'], [$shortcut('Order drafts'), 'Find order drafts', 'document']],
+            \App\Enums\Role::EndUser => [[route('purchase-requests.create'), 'New PR', 'plus'], $requestsLink, [$shortcut('Reopened'), 'Requests needing changes', 'layers']],
+        };
+        $subtitle = match ($user->role) {
+            \App\Enums\Role::Admin => 'System-wide procurement activity',
+            \App\Enums\Role::Bac => 'PR review and solicitation documents',
+            \App\Enums\Role::Procurement => 'Awarded lots and order documents',
+            \App\Enums\Role::EndUser => 'Your requests and what happens next',
+        };
+        $icons = [
+            'folder' => 'M3 6h6l2 2h10v11H3z',
+            'document' => 'M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5',
+            'layers' => 'M5 6h14M5 12h14M5 18h14',
+            'clock' => 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+            'plus' => 'M12 5v14M5 12h14',
+            'peso' => 'M8 5h5a4 4 0 0 1 0 8H8m0-8v15m-3-11h14m-14 3h14',
+        ];
+        $workTitle = match ($workFilter) {
+            'Review' => 'PRs awaiting review',
+            'Order drafts' => 'Order drafts',
+            '' => 'Current actions',
+            default => $endUser ? $workFilter.' requests' : 'Awaiting '.$workFilter,
+        };
+        $stateTitle = match ($user->role) {
+            \App\Enums\Role::Bac => 'Lots awaiting BAC documents',
+            \App\Enums\Role::Procurement => 'Work by order state',
+            \App\Enums\Role::EndUser => 'My requests by status',
+            default => 'Where lots are waiting',
+        };
+    @endphp
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
-            <a href="{{ route('purchase-requests.index') }}" class="inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">Open purchase requests</a>
+        <div class="dash-head">
+            <div>
+                <h2>Welcome back{{ filled($user->name) ? ', '.$user->name : '' }}</h2>
+                <p>{{ $subtitle }}</p>
+            </div>
+            <nav class="dash-shortcuts" aria-label="Quick access">
+                @foreach ($links as [$url, $label, $icon])
+                    <a href="{{ $url }}" class="dash-button {{ $loop->first ? 'dash-selected' : '' }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ $icons[$icon] }}"/></svg>{{ $label }}
+                    </a>
+                @endforeach
+            </nav>
         </div>
     </x-slot>
 
-    <div class="mx-auto max-w-7xl space-y-6 px-6 py-8 sm:px-10">
-        <dl class="grid gap-6 sm:grid-cols-3">
-            @foreach (['Total PRs' => number_format($totalPrs), 'Lots awaiting action' => number_format($queueSize), 'Total requested value' => '₱'.number_format($requestedValue, 2)] as $label => $value)
-                <div class="min-w-0 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-                    <dt class="text-sm font-medium text-gray-700">{{ $label }}</dt>
-                    <dd class="mt-2 break-words text-3xl font-bold tabular-nums text-gray-900">{{ $value }}</dd>
+    <style>
+        .dash-head,.dashboard { color:#152039; }
+        .dash-head,.dash-period,.dash-card-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem 1rem; }
+        .dash-head p,.dashboard p,.dashboard small { color:#52617a; }
+        .dash-head p { margin-top:.2rem; font-size:.875rem; }
+        .dash-head > div { min-width:0; overflow-wrap:anywhere; }
+        .dash-shortcuts,.dash-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+        .dashboard { max-width:80rem; margin:auto; padding:1.35rem clamp(1rem,3vw,2rem) 2rem; display:grid; gap:1rem; }
+        .dash-period h3 { font-size:.95rem; font-weight:700; }
+        .dash-period p { font-size:.8rem; }
+        .dash-button { display:inline-flex; gap:.45rem; align-items:center; min-height:2.5rem; border:1px solid #d9deeb; border-radius:.5rem; padding:.45rem .75rem; background:white; font-size:.85rem; font-weight:600; color:#302877; }
+        .dash-button:hover,.dash-stage:hover { background:#f3f0ff; }
+        .dash-selected { background:#efecff; border-color:#c9bdf8; }
+        .dash-button:focus-visible { outline:2px solid #4f46e5; outline-offset:2px; }
+        .dash-button svg,.dash-icon svg { width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+        .dash-metrics,.dash-charts,.dash-bottom { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+        .dash-charts { grid-template-columns:1.1fr 1fr; }
+        .dash-bottom { grid-template-columns:1.7fr 1fr; align-items:start; }
+        .workspace-content > .dashboard > .dash-charts,
+        .workspace-content > .dashboard > .dash-bottom { padding-inline:0; }
+        .dash-card,.dash-metric { min-width:0; border:1px solid #dfe4f1; border-radius:.8rem; background:white; overflow:hidden; }
+        .dash-card { padding:1rem 1.15rem; }
+        .dash-card h3 { font-size:1.05rem; font-weight:700; }
+        .dash-card p { font-size:.85rem; margin-top:.2rem; }
+        .dash-metric { display:flex; flex-direction:column; justify-content:space-between; }
+        .dash-metric dt { padding:1rem 1rem 0; font-size:.85rem; font-weight:600; }
+        .dash-metric dd { display:flex; justify-content:space-between; align-items:center; padding:0 1rem .75rem; font-size:clamp(1.45rem,3vw,2rem); font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .dash-metric small { padding:.55rem 1rem; background:#f7f8fd; border-top:1px solid #edf0f7; font-size:.75rem; }
+        .dash-metric small b { text-transform:uppercase; letter-spacing:.035em; }
+        .dash-icon { display:grid; place-items:center; width:2.35rem; height:2.35rem; flex-shrink:0; border-radius:.65rem; background:#e9f8f4; color:#08756b; }
+        .dash-metric:first-child .dash-icon { background:#eef2ff; color:#4338ca; }
+        .dash-metric:last-child .dash-icon { background:#fff1db; color:#825017; }
+        .dash-charts .dash-card { background:linear-gradient(#fbfaff,white 48%); }
+        .dash-charts .dash-card:last-child { background:linear-gradient(#f5fafc,white 48%); }
+        .dash-stage { display:grid; grid-template-columns:6.5rem minmax(0,1fr) 2rem; align-items:center; gap:.65rem; padding:.35rem .25rem; border-radius:.4rem; font-size:.85rem; }
+        .dash-track { height:.5rem; border-radius:1rem; background:#e9edf6; }
+        .dash-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8074ee,#584bd6); }
+        .dash-trend { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.4rem; text-align:center; font-size:.75rem; }
+        .dash-trend li { display:flex; flex-direction:column; justify-content:end; align-items:center; height:8.4rem; gap:.25rem; }
+        .dash-column { display:block; width:min(2rem,65%); border-radius:.3rem .3rem 0 0; background:linear-gradient(#bcb4fb,#e3dfff); }
+        .dash-trend li:last-child .dash-column { background:linear-gradient(#776beb,#5748d8); }
+        .dash-list { margin-top:.65rem; }
+        .dash-list li { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto; align-items:center; gap:.65rem; padding:.65rem .35rem; border-top:1px solid #e9edf6; font-size:.85rem; }
+        .dash-list .dash-list-heading { background:#f6f7fb; color:#52617a; text-transform:uppercase; font-size:.7rem; letter-spacing:.05em; font-weight:600; }
+        .dash-list .dash-list-empty { display:block; }
+        .dash-list a:not(.dash-button) { color:#4338aa; font-weight:600; }
+        .dash-feed { margin:.65rem 0 0 .35rem; }
+        .dash-feed li { position:relative; border-left:2px solid #e5e2fa; padding:0 0 .75rem .8rem; font-size:.85rem; }
+        .dash-feed li:last-child { padding-bottom:0; }
+        .dash-feed li:before { content:''; position:absolute; left:-.29rem; top:.35rem; width:.45rem; height:.45rem; border-radius:50%; background:#6859de; }
+        .dash-feed li:nth-child(2):before { background:#08756b; }
+        .dash-feed li:nth-child(3):before { background:#a36117; }
+        .dash-feed small { display:block; font-size:.75rem; overflow-wrap:anywhere; }
+        @media(max-width:740px){ .dash-metrics,.dash-charts,.dash-bottom{grid-template-columns:minmax(0,1fr)} }
+        @media(max-width:540px){.dash-list li{display:flex;flex-wrap:wrap;justify-content:space-between}.dash-list .dash-list-heading{display:none}}
+    </style>
+
+    <div class="dashboard">
+        <section class="dash-period" aria-labelledby="reporting-period">
+            <div>
+                <h3 id="reporting-period">Reporting period</h3>
+                <p>Monthly totals use PHT. Open work shows the current queue.</p>
+            </div>
+            <form action="{{ route('dashboard') }}" class="dash-controls">
+                @if ($workFilter !== '')<input type="hidden" name="stage" value="{{ $workFilter }}">@endif
+                <a class="dash-button {{ $month ? '' : 'dash-selected' }}" href="{{ route('dashboard', $workFilter === '' ? [] : ['stage' => $workFilter]) }}" @if (! $month) aria-current="true" @endif>All time</a>
+                <label for="dashboard-month" class="sr-only">Reporting month</label>
+                <input class="dash-button {{ $month ? 'dash-selected' : '' }}" id="dashboard-month" type="month" name="month"
+                       value="{{ $month?->format('Y-m') }}" max="{{ $currentMonth->format('Y-m') }}" required
+                       onchange="if (this.checkValidity()) this.form.requestSubmit()">
+                <noscript><button type="submit" class="dash-button">Apply month</button></noscript>
+            </form>
+        </section>
+
+        <dl class="dash-metrics">
+            @foreach ($metrics as [$value, $label, $scope, $detail])
+                <div class="dash-metric" data-scope="{{ $scope }}">
+                    <dt>{{ $label }}</dt>
+                    <dd>{{ is_numeric($value) ? number_format($value) : $value }}
+                        <span class="dash-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ $icons[$loop->first ? 'document' : ($loop->last && $user->hasRole(\App\Enums\Role::Admin) ? 'peso' : ($loop->last ? 'clock' : 'layers'))] }}"/></svg></span>
+                    </dd>
+                    <small><b>{{ $scope }}</b> · {{ $detail }}</small>
                 </div>
             @endforeach
         </dl>
 
-        <div class="grid gap-6 lg:grid-cols-3">
-            <section class="min-w-0 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 lg:col-span-2" aria-labelledby="workflow-chart-title">
-                <h3 id="workflow-chart-title" class="text-xl font-bold text-gray-900">Where lots are waiting</h3>
-                <p class="mt-1 text-sm text-gray-500">Select a stage to filter the worklist.</p>
-                <ul class="mt-5 space-y-2">
-                    @foreach ($stages as $stage => $label)
-                        @php($count = $counts->get($stage, 0))
-                        <li>
-                            <a href="{{ route('dashboard', ['stage' => $label]).'#worklist' }}" @if ($selected === $stage) aria-current="true" @endif
-                               class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2.5 text-sm font-medium text-gray-900 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 {{ $selected === $stage ? 'bg-indigo-50' : '' }}">
-                                <span>{{ $label }}</span>
-                                <span aria-hidden="true" class="h-2.5 rounded-full bg-gray-100"><span class="block h-full rounded-full bg-indigo-600" style="width: {{ 100 * $count / max(1, $counts->max()) }}%"></span></span>
-                                <span class="tabular-nums">{{ $count }}<span class="sr-only"> lots</span></span>
-                            </a>
+        <div class="dash-charts">
+            <section class="dash-card" aria-labelledby="workflow-chart-title">
+                <h3 id="workflow-chart-title">{{ $stateTitle }}</h3>
+                <p>{{ $endUser ? 'Current status of your own requests' : 'Current workload by stage' }}</p>
+                @php
+                    $chart = $user->hasRole(\App\Enums\Role::Procurement)
+                        ? ['To start or view' => $waitingForOrders->count() - $drafts, 'Order drafts' => $drafts]
+                        : collect($stageLinks)->mapWithKeys(fn ($stage) => [$stages[$stage] => $counts->get($stage, 0)])->all();
+                @endphp
+                <ul class="mt-3">
+                    @foreach ($chart as $label => $count)
+                        <li class="dash-stage">
+                            <span>{{ $label }}</span>
+                            <span class="dash-track" aria-hidden="true"><span style="width:{{ 100 * $count / max(1, max($chart)) }}%"></span></span>
+                            <strong>{{ $count }}</strong>
                         </li>
                     @endforeach
                 </ul>
             </section>
-            <section class="min-w-0 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200" aria-labelledby="trend-chart-title">
-                <h3 id="trend-chart-title" class="text-xl font-bold text-gray-900">PRs created</h3>
-                <p class="mt-1 text-sm text-gray-500">Last six months</p>
-                <ul class="mt-5 grid grid-cols-6 gap-1 text-center text-xs text-gray-600 sm:gap-2">
-                    @foreach ($months as $month)
-                        <li class="min-w-0" title="{{ $month['period'] }}">
-                            <span class="font-semibold tabular-nums text-gray-900">{{ $month['count'] }}<span class="sr-only"> purchase requests in {{ $month['period'] }}</span></span>
-                            <span aria-hidden="true" class="mt-1 flex h-24 items-end justify-center border-b border-gray-200">
-                                <span class="w-full max-w-6 rounded-t bg-indigo-600" style="height: {{ 100 * $month['count'] / max(1, $months->max('count')) }}%"></span>
-                            </span>
-                            <span aria-hidden="true" class="mt-2 block">{{ $month['label'] }}</span>
+            <section class="dash-card" aria-labelledby="trend-chart-title">
+                <h3 id="trend-chart-title">{{ $trendTitle }}</h3>
+                <p>Six months ending {{ ($month ?? $currentMonth)->format('F Y') }} · PHT</p>
+                <ul class="dash-trend">
+                    @foreach ($months as $bar)
+                        <li title="{{ $bar['period'] }}">
+                            <strong>{{ $bar['count'] }}<span class="sr-only"> in {{ $bar['period'] }}</span></strong>
+                            <span class="dash-column" aria-hidden="true" style="height:{{ 88 * $bar['count'] / max(1, $months->max('count')) }}px"></span>
+                            <span aria-hidden="true">{{ $bar['label'] }}</span>
                         </li>
                     @endforeach
                 </ul>
             </section>
         </div>
 
-        <section id="worklist" class="scroll-mt-6 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200 sm:p-10" aria-labelledby="worklist-title">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                    <h3 id="worklist-title" class="text-xl font-bold text-gray-900">{{ $selected === false ? 'Lots awaiting action' : 'Awaiting '.$stages[$selected] }}</h3>
-                    <p class="mt-1 text-sm text-gray-500">{{ $worklistSize }} {{ Str::plural('lot', $worklistSize) }} · Oldest first by preceding document date</p>
+        <div class="dash-bottom">
+            <section id="worklist" class="dash-card scroll-mt-6" aria-labelledby="worklist-title">
+                <div class="dash-card-heading">
+                    <div>
+                        <h3 id="worklist-title">{{ $workTitle }}</h3>
+                        <p>{{ $worklistSize }} {{ Str::plural('item', $worklistSize) }} · Current work</p>
+                    </div>
+                    @if ($workFilter !== '')
+                        <a class="dash-button" href="{{ route('dashboard', $period).'#worklist' }}">View all actions</a>
+                    @endif
                 </div>
-                @if ($selected !== false)<a href="{{ route('dashboard').'#worklist' }}" class="text-sm font-medium text-indigo-600 hover:underline">Clear stage filter</a>@endif
-            </div>
-            <ul class="mt-4 divide-y divide-gray-200">
-                @forelse ($worklist as $entry)
-                    <li class="flex flex-wrap items-center justify-between gap-3 py-4">
-                        <div class="min-w-0 text-sm">
-                            <a href="{{ $entry['url'] }}" class="break-words font-semibold text-indigo-600 hover:underline">PR {{ $entry['pr'] }} <span class="text-gray-900">· {{ $entry['lot'] }}</span></a>
-                            <p class="mt-1 text-gray-600">Awaiting {{ $stages[$entry['stage']] }} @if ($entry['date']) · Previous document added {{ $entry['date']->format('M j, Y') }} @endif</p>
-                        </div>
-                        @if ($entry['action'])
-                            <x-document-action :href="$entry['action'][1]" primary>{{ $entry['action'][0] }}</x-document-action>
-                        @else
-                            <x-document-action :href="$entry['url']">Open lot documents</x-document-action>
-                        @endif
-                    </li>
-                @empty
-                    <li class="py-4 text-sm text-gray-500">No lots are waiting {{ $selected === false ? 'for documents' : 'at this stage' }}.</li>
-                @endforelse
-            </ul>
-            @if ($worklist->hasPages())<div class="mt-4">{{ $worklist->links() }}</div>@endif
-        </section>
+                <ul class="dash-list">
+                    @if ($worklist->isNotEmpty())
+                        <li class="dash-list-heading" aria-hidden="true"><span>Purchase request</span><span>Status / date</span><span>Action</span></li>
+                    @endif
+                    @forelse ($worklist as $entry)
+                        <li>
+                            <div>
+                                <a href="{{ $entry['url'] }}">{{ $entry['lot'] ? 'PR '.$entry['pr'].' · '.$entry['lot'] : $entry['pr'] }}</a>
+                            </div>
+                            <p>{{ $entry['stage'] === 4 ? 'Submitted' : $stages[$entry['stage']] }} @if ($entry['date']) · {{ $entry['date']->copy()->setTimezone('Asia/Manila')->format('M j, Y') }} PHT @endif</p>
+                            <a href="{{ $entry['action'][1] ?? $entry['url'] }}" class="dash-button">{{ $entry['action'][0] ?? ($endUser ? 'View request' : ($entry['stage'] === 4 ? 'Review PR' : 'Open lot documents')) }}</a>
+                        </li>
+                    @empty
+                        <li class="dash-list-empty">No items in this worklist.</li>
+                    @endforelse
+                </ul>
+                @if ($worklist->hasPages())<div class="mt-4">{{ $worklist->links() }}</div>@endif
+            </section>
 
-        <details class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-            <summary class="cursor-pointer font-semibold text-gray-900 focus-visible:ring-2 focus-visible:ring-indigo-500">Document workflow guide</summary>
-            <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-gray-700 marker:font-semibold marker:text-indigo-600">
-                <li>Purchase Request</li><li>Request for Quotation</li><li>TWG Evaluation Report</li><li>Abstract of Quotations</li><li>Purchase Order or Job Order</li>
-            </ol>
-        </details>
+            <section class="dash-card" aria-labelledby="activity-heading">
+                <h3 id="activity-heading">Recent activity</h3>
+                <p>{{ $endUser ? 'Updates on your own requests' : 'Recent changes in your work area' }}</p>
+                <ol class="dash-feed">
+                    @forelse ($activity as $event)
+                        <li>
+                            <strong>{{ $event['action'] }}</strong>
+                            @if (filled($event['subject']))<small>{{ $event['subject'] }}</small>@endif
+                            <small><b>{{ $event['actor'] }}</b>@if ($event['date']) · <time datetime="{{ $event['date']->toIso8601String() }}">{{ $event['date']->copy()->setTimezone('Asia/Manila')->format('M j, Y · g:i A') }} PHT</time>@endif</small>
+                        </li>
+                    @empty
+                        <li>No recent activity to show.</li>
+                    @endforelse
+                </ol>
+            </section>
+        </div>
     </div>
 </x-app-layout>
