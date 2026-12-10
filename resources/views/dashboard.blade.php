@@ -91,7 +91,7 @@
         .dash-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8074ee,#584bd6); }
         .dash-trend { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.4rem; text-align:center; font-size:.75rem; }
         .dash-trend li { display:flex; flex-direction:column; justify-content:end; align-items:center; height:8.4rem; gap:.25rem; }
-        .dash-column { display:block; width:min(2rem,65%); border-radius:.3rem .3rem 0 0; background:linear-gradient(#bcb4fb,#e3dfff); }
+        .dash-column { display:block; width:min(2rem,65%); height:calc(var(--dash-bar-height, 5.5rem) * var(--dash-bar-ratio)); border-radius:.3rem .3rem 0 0; background:linear-gradient(#bcb4fb,#e3dfff); }
         .dash-trend li:last-child .dash-column { background:linear-gradient(#776beb,#5748d8); }
         .dash-list { margin-top:.65rem; }
         .dash-list li { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto; align-items:center; gap:.65rem; padding:.65rem .35rem; border-top:1px solid #e9edf6; font-size:.85rem; }
@@ -107,6 +107,46 @@
         .dash-feed small { display:block; font-size:.75rem; overflow-wrap:anywhere; }
         @media(max-width:740px){ .dash-metrics,.dash-charts,.dash-bottom{grid-template-columns:minmax(0,1fr)} }
         @media(max-width:540px){.dash-list li{display:flex;flex-wrap:wrap;justify-content:space-between}.dash-list .dash-list-heading{display:none}}
+
+        @media (min-width:64rem) and (min-height:48rem) {
+            .workspace > div:has(> .workspace-content > .dashboard) {
+                display:flex;
+                flex-direction:column;
+                height:100dvh;
+            }
+            .workspace-heading:has(.dash-head) > div { padding-block:.55rem; }
+            .workspace-content:has(> .dashboard) { flex:1; min-height:0; padding-bottom:0; }
+            .dashboard {
+                height:100%;
+                grid-template-rows:auto auto auto minmax(10rem,1fr);
+                gap:.45rem;
+                padding-block:.45rem .6rem;
+            }
+            .dashboard .dash-button { min-height:2.25rem; }
+            .dashboard .dash-card { padding:.55rem .95rem; }
+            .dash-metric dt { padding-top:.55rem; }
+            .dash-metric dd { padding-bottom:.35rem; font-size:1.65rem; }
+            .dash-metric small { padding-block:.3rem; }
+            .dash-icon { width:2rem; height:2rem; }
+            .dash-stage { padding-block:.17rem; }
+            .dash-trend { --dash-bar-height:2.9rem; }
+            .dash-trend li { height:4.95rem; }
+            .dash-bottom { min-height:0; }
+            .dashboard #worklist { height:100%; display:flex; min-height:0; flex-direction:column; }
+            #worklist .dash-card-heading,.dash-pagination { flex-shrink:0; }
+            #worklist .dash-list {
+                min-height:0;
+                overflow-y:auto;
+                overscroll-behavior-y:contain;
+                scrollbar-gutter:stable;
+                scroll-padding-top:2rem;
+                margin-top:.5rem;
+            }
+            .dash-list-heading { position:sticky; top:0; z-index:1; }
+            .dash-list li { padding-block:.3rem; }
+            .dash-pagination { margin-top:.45rem; }
+            .dash-feed li { padding-bottom:.25rem; line-height:1.3; }
+        }
     </style>
 
     <div class="dashboard">
@@ -164,7 +204,7 @@
                     @foreach ($months as $bar)
                         <li title="{{ $bar['period'] }}">
                             <strong>{{ $bar['count'] }}<span class="sr-only"> in {{ $bar['period'] }}</span></strong>
-                            <span class="dash-column" aria-hidden="true" style="height:{{ 88 * $bar['count'] / max(1, $months->max('count')) }}px"></span>
+                            <span class="dash-column" aria-hidden="true" style="--dash-bar-ratio:{{ $bar['count'] / max(1, $months->max('count')) }}"></span>
                             <span aria-hidden="true">{{ $bar['label'] }}</span>
                         </li>
                     @endforeach
@@ -199,7 +239,7 @@
                         <li class="dash-list-empty">No items in this worklist.</li>
                     @endforelse
                 </ul>
-                @if ($worklist->hasPages())<div class="mt-4">{{ $worklist->links() }}</div>@endif
+                @if ($worklist->hasPages())<div class="dash-pagination mt-4">{{ $worklist->links() }}</div>@endif
             </section>
 
             <section class="dash-card" aria-labelledby="activity-heading">
