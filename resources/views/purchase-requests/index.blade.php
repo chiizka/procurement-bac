@@ -61,7 +61,7 @@
                           @if ($canViewLogs)
                               <th class="px-4 py-3">Latest updates</th>
                           @endif
-                          <th class="px-4 py-3"></th>
+                          <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
                       </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-100">
@@ -104,13 +104,27 @@
                                   </td>
                               @endif
                               <td class="px-4 py-3">
-                                  <div class="flex flex-wrap justify-end gap-x-3 gap-y-2 whitespace-nowrap">
-                                      <a href="{{ \App\Support\DocumentNavigation::url($pr, $list) }}" class="text-indigo-600 hover:underline">{{ $isEndUser ? 'View' : 'Documents' }}</a>
+                                  <div class="flex justify-end gap-1.5">
+                                      <x-document-action :href="\App\Support\DocumentNavigation::url($pr, $list)"
+                                          :label="$isEndUser ? 'View' : 'Documents'" icon-only color="indigo"
+                                          :data-pr-documents="$isEndUser ? null : true" :aria-haspopup="$isEndUser ? null : 'dialog'">
+                                          <svg aria-hidden="true" class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h6"/>
+                                          </svg>
+                                      </x-document-action>
                                       @can('update', $pr)
-                                          <a href="{{ route('purchase-requests.edit', $pr) }}" class="text-indigo-600 hover:underline">Edit</a>
+                                          <x-document-action :href="route('purchase-requests.edit', $pr)" label="Edit" icon-only color="teal">
+                                              <svg aria-hidden="true" class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                                  <path d="m13.5 6.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/>
+                                              </svg>
+                                          </x-document-action>
                                       @endcan
                                       @if ($canViewLogs)
-                                          <a href="{{ \App\Support\DocumentNavigation::logsUrl($pr, $list) }}" class="text-indigo-600 hover:underline">View logs</a>
+                                          <x-document-action :href="\App\Support\DocumentNavigation::logsUrl($pr, $list)" label="View logs" icon-only color="violet">
+                                              <svg aria-hidden="true" class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                                  <path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6m3-5v5l3 2"/>
+                                              </svg>
+                                          </x-document-action>
                                       @endif
                                   </div>
                               </td>
@@ -154,4 +168,7 @@
             @endif
         </div>
     </div>
+    @unless ($isEndUser)
+        @include('purchase-requests._documents-modal')
+    @endunless
 </x-app-layout>
