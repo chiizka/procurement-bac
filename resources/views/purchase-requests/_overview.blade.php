@@ -46,12 +46,14 @@
             <p class="mt-3 text-sm text-gray-600">{{ $statusHelp }}</p>
         @endif
 
-        @can('submit', $pr)
-            <form method="POST" action="{{ route('purchase-requests.submit', $pr) }}" class="mt-4">
-                @csrf
-                <button class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Submit to BAC</button>
-            </form>
-        @endcan
+        @if ($pr->status === \App\Enums\DocStatus::Draft)
+            @can('submit', $pr)
+                <form method="POST" action="{{ route('purchase-requests.submit', $pr) }}" class="mt-4">
+                    @csrf
+                    <button class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Submit to BAC</button>
+                </form>
+            @endcan
+        @endif
 
         @if ($canWrite)
             <div class="mt-5 space-y-5 border-t border-gray-200 pt-5">
@@ -67,11 +69,18 @@
                 @endif
 
                 @if (! $pr->is_group && in_array($pr->status, [\App\Enums\DocStatus::Submitted, \App\Enums\DocStatus::Created], true))
+                    @if ($pr->status === \App\Enums\DocStatus::Submitted)
+                        <div class="flex items-center gap-3 text-xs uppercase tracking-wide text-gray-400">
+                            <span class="h-px flex-1 bg-gray-200"></span> or <span class="h-px flex-1 bg-gray-200"></span>
+                        </div>
+                    @endif
                     <form method="POST" action="{{ route('purchase-requests.reopen', ['purchaseRequest' => $pr, ...$reviewContext]) }}" class="space-y-2">
                         @csrf
                         <label for="reopen_note" class="block text-sm font-medium text-gray-700">Note to end user (optional)</label>
-                    <textarea id="reopen_note" name="reopen_note" rows="2" maxlength="2000" class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ is_string($reopenNote) ? $reopenNote : '' }}</textarea>
-                        <button class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Allow editing</button>
+                        <textarea id="reopen_note" name="reopen_note" rows="2" maxlength="2000" class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ is_string($reopenNote) ? $reopenNote : '' }}</textarea>
+                        <button class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">
+                            {{ $pr->status === \App\Enums\DocStatus::Submitted ? 'Send back for changes' : 'Allow editing' }}
+                        </button>
                     </form>
                 @endif
 
