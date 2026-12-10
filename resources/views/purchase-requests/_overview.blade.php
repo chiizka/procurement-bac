@@ -1,5 +1,5 @@
 @php
-    $reviewContext = $isFragment ? ['from_documents' => 1, ...$list] : [];
+    $overviewContext = $isFragment ? ['from_documents' => 1, ...$list] : [];
     $reopenNote = old('reopen_note');
     $user = auth()->user();
     $isEndUser = $user->isEndUser();
@@ -48,7 +48,7 @@
 
         @if ($pr->status === \App\Enums\DocStatus::Draft)
             @can('submit', $pr)
-                <form method="POST" action="{{ route('purchase-requests.submit', $pr) }}" class="mt-4">
+                <form method="POST" action="{{ route('purchase-requests.submit', ['purchaseRequest' => $pr, ...$overviewContext]) }}" class="mt-4">
                     @csrf
                     <button class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Submit to BAC</button>
                 </form>
@@ -62,7 +62,7 @@
                 @endif
 
                 @if (! $pr->is_group && $pr->status === \App\Enums\DocStatus::Submitted)
-                    <form method="POST" action="{{ route('purchase-requests.accept', ['purchaseRequest' => $pr, ...$reviewContext]) }}">
+                    <form method="POST" action="{{ route('purchase-requests.accept', ['purchaseRequest' => $pr, ...$overviewContext]) }}">
                         @csrf
                         <button class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">Accept</button>
                     </form>
@@ -74,7 +74,7 @@
                             <span class="h-px flex-1 bg-gray-200"></span> or <span class="h-px flex-1 bg-gray-200"></span>
                         </div>
                     @endif
-                    <form method="POST" action="{{ route('purchase-requests.reopen', ['purchaseRequest' => $pr, ...$reviewContext]) }}" class="space-y-2">
+                    <form method="POST" action="{{ route('purchase-requests.reopen', ['purchaseRequest' => $pr, ...$overviewContext]) }}" class="space-y-2">
                         @csrf
                         <label for="reopen_note" class="block text-sm font-medium text-gray-700">Note to end user (optional)</label>
                         <textarea id="reopen_note" name="reopen_note" rows="2" maxlength="2000" class="block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ is_string($reopenNote) ? $reopenNote : '' }}</textarea>
@@ -85,7 +85,7 @@
                 @endif
 
                 @if (! $pr->is_group && $pr->status === \App\Enums\DocStatus::Reopened)
-                    <form method="POST" action="{{ route('purchase-requests.cancel-reopen', ['purchaseRequest' => $pr, ...$reviewContext]) }}" onsubmit="return confirm('Close editing for the end user?')" class="space-y-2">
+                    <form method="POST" action="{{ route('purchase-requests.cancel-reopen', ['purchaseRequest' => $pr, ...$overviewContext]) }}" onsubmit="return confirm('Close editing for the end user?')" class="space-y-2">
                         @csrf
                         <p class="text-sm text-gray-600">The end user can edit this PR right now.</p>
                         <button class="rounded-md border border-amber-300 px-4 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50">Cancel editing</button>
