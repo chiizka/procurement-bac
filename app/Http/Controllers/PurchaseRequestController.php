@@ -32,6 +32,7 @@ class PurchaseRequestController extends Controller
     {
         $user = $request->user();
         $isEndUser = $user->isEndUser();
+        $reviewCount = $isEndUser ? 0 : PurchaseRequest::awaitingReview()->count();
         $search = trim($request->string('q')->substr(0, 100)->toString());
 
         $purchaseRequests = PurchaseRequest::query()
@@ -69,7 +70,22 @@ class PurchaseRequestController extends Controller
         $canViewLogs = PurchaseRequestActivity::canView($request->user());
         $latestUpdates = $canViewLogs ? PurchaseRequestActivity::latestForList($purchaseRequests->getCollection(), $lotsByRequest) : [];
 
-        return view('purchase-requests.index', compact('purchaseRequests', 'search', 'list', 'canViewLogs', 'latestUpdates', 'lotsByRequest'));
+        return view('purchase-requests.index', compact(
+            'purchaseRequests', 'search', 'list', 'canViewLogs', 'latestUpdates', 'lotsByRequest', 'reviewCount'
+        ));
+    }
+
+    public function review(Request $request)
+    {
+        abort_unless($request->user()->hasRole(Role::Bac, Role::Admin), 403);
+
+        $purchaseRequests = PurchaseRequest::awaitingReview()
+            ->with('creator:id,name')
+            ->orderBy('submitted_at')   // oldest first
+            ->orderBy('id')
+            ->paginate(15);
+
+        return view('purchase-requests.review', compact('purchaseRequests'));
     }
 
     public function create()

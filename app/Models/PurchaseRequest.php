@@ -153,4 +153,9 @@ class PurchaseRequest extends Model
         return filled($this->title) ? $this->title : Str::limit((string) $this->purpose, 60);
     }
 
+    public function scopeAwaitingReview($query)
+    {
+        return $query->where('status', DocStatus::Submitted->value);
+    }
+
 }

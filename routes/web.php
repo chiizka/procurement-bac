@@ -24,6 +24,8 @@ Route::middleware('auth')->group(function () {
     // Purchase requests: open to every role, the PurchaseRequestPolicy decides
     Route::get('/purchase-requests/{purchaseRequest}/print', [PurchaseRequestController::class, 'printPreview'])
         ->name('purchase-requests.print');
+    Route::get('/purchase-requests/review', [PurchaseRequestController::class, 'review'])
+        ->name('purchase-requests.review');   // <-- here, above the resource
     Route::post('/purchase-requests/{purchaseRequest}/submit', [PurchaseRequestController::class, 'submit'])->name('purchase-requests.submit');
     Route::post('/purchase-requests/{purchaseRequest}/accept', [PurchaseRequestController::class, 'accept'])->name('purchase-requests.accept');
     Route::post('/purchase-requests/{purchaseRequest}/reopen', [PurchaseRequestController::class, 'reopen'])->name('purchase-requests.reopen');

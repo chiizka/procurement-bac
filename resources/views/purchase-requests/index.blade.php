@@ -8,6 +8,14 @@
                     <a href="{{ route('purchase-requests.create') }}" class="rounded-md bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">New PR</a>
                     @unless ($isEndUser)
                         <a href="{{ route('group-purchase-requests.create') }}" class="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50">Group PRs</a>
+                        <a href="{{ route('purchase-requests.review') }}"
+                        class="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50
+                                {{ $reviewCount ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : '' }}">
+                            For review
+                            @if ($reviewCount)
+                                <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white">{{ $reviewCount }}</span>
+                            @endif
+                        </a>
                     @endunless
                 </div>
             @endif
